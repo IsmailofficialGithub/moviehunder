@@ -125,6 +125,12 @@ async function proxyMedia(req, res, targetUrl) {
   const ac = new AbortController();
   const onClose = () => ac.abort();
   req.on("close", onClose);
+  // A stalled CDN would otherwise hold the request open with no bytes until the browser's idle timeout.
+  let headersTimedOut = false;
+  const headersTimer = setTimeout(() => {
+    headersTimedOut = true;
+    ac.abort();
+  }, 15000);
 
   try {
     const upstream = await fetch(parsed.href, {
@@ -132,6 +138,7 @@ async function proxyMedia(req, res, targetUrl) {
       signal: ac.signal,
       redirect: "follow",
     });
+    clearTimeout(headersTimer);
 
     const outHeaders = {
       ...(req._corsHeaders || {}),
@@ -154,9 +161,14 @@ async function proxyMedia(req, res, targetUrl) {
     }
     await pipeline(Readable.fromWeb(upstream.body), res);
   } catch (err) {
+    if (headersTimedOut && !res.headersSent) {
+      sendJson(res, 504, { error: "Media upstream timed out" }, corsHeaders);
+      return;
+    }
     if (ac.signal.aborted || res.writableEnded) return;
     sendJson(res, 502, { error: "Media proxy failed" }, corsHeaders);
   } finally {
+    clearTimeout(headersTimer);
     req.off("close", onClose);
   }
 }
