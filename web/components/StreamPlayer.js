@@ -16,7 +16,6 @@ import {
   MediaMuteButton,
   MediaFullscreenButton,
   MediaLoadingIndicator,
-  MediaErrorDialog,
 } from "media-chrome/react";
 import {
   formatBytes,
@@ -1014,6 +1013,7 @@ export default function StreamPlayer({
     }
     setStatus("loading");
     setError("");
+    videoRetryCount.current = 0;
     setActiveSubId("off");
     setCueText("");
     try {
@@ -1478,7 +1478,11 @@ export default function StreamPlayer({
     const onVideoError = () => {
       const err = video.error;
       if (!err || err.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) return;
-      if (videoRetryCount.current >= MAX_RETRIES) return;
+      if (videoRetryCount.current >= MAX_RETRIES) {
+        setError(friendlyPlaybackError());
+        setStatus("error");
+        return;
+      }
 
       const attempt = videoRetryCount.current + 1;
       videoRetryCount.current = attempt;
@@ -2779,7 +2783,6 @@ export default function StreamPlayer({
                 </>
               )}
             </div>
-            <MediaErrorDialog />
             <div className={styles.controlsWrapper}>
               <MediaControlBar className={styles.timelineBar}>
                 <MediaTimeRange className={partyLocked ? styles.timeRangeLocked : undefined} />

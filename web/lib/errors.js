@@ -51,8 +51,12 @@ export function friendlyError(err, fallback = "Something went wrong. Please try 
   return fallback;
 }
 
-export function friendlyPlaybackError(err) {
-  return friendlyError(err, "Couldn’t load this video. Please try again.");
+export const PLAYBACK_UNAVAILABLE =
+  "Something went wrong — this video isn’t available right now. Please refresh the page or try again in 10–15 seconds.";
+
+// Playback failures always get the same calm message; raw causes (504, network, etc.) are never shown.
+export function friendlyPlaybackError() {
+  return PLAYBACK_UNAVAILABLE;
 }
 
 export function friendlyPageError(err) {
