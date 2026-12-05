@@ -1,5 +1,5 @@
 import "./network.js";
-import { getApiBase, getPlayRelayBase } from "./config.js";
+import { getApiBase, mediaTicketUrl } from "./config.js";
 import { createPlaybackTicket } from "./mediaSecurity.js";
 
 function cleanTitle(title, detailPath) {
@@ -136,8 +136,6 @@ export async function resolveServer2Streams({ title, detailPath, se = "0", ep = 
 
     if (!rawSources || !rawSources.length) return null;
 
-    const relayBase = getPlayRelayBase();
-
     // Convert raw CDN URLs to secure masked playback tickets for zero-ad native playback
     const maskedSources = rawSources
       .filter((s) => s?.url)
@@ -145,9 +143,7 @@ export async function resolveServer2Streams({ title, detailPath, se = "0", ep = 
         const height =
           parseInt(String(s.resolution || "").replace(/p$/i, ""), 10) || 0;
         const ticket = createPlaybackTicket(s.url);
-        const directUrl = relayBase
-          ? `${relayBase}/api/media?ticket=${ticket}`
-          : `/api/media?ticket=${ticket}`;
+        const directUrl = mediaTicketUrl(ticket);
         return {
           url: `/api/media?ticket=${ticket}`,
           direct_url: directUrl,

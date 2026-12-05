@@ -50,6 +50,18 @@ export function getPlayRelayBase() {
   return "http://127.0.0.1:8788";
 }
 
+// Production video: nginx on the relay's origin streams /p/<ticket> straight from the CDN, so the
+// CDN address never reaches the browser. A local relay has no nginx, so it keeps /api/media.
+export function mediaTicketUrl(ticket) {
+  try {
+    const relay = new URL(getPlayRelayBase());
+    if (relay.hostname !== "127.0.0.1" && relay.hostname !== "localhost") {
+      return `${relay.origin}/p/${ticket}`;
+    }
+  } catch {}
+  return `/api/media?ticket=${ticket}`;
+}
+
 // Secret app key is strictly server-side. Never expose to client browser.
 export function getAppClientKey() {
   if (typeof window !== "undefined") return "";
