@@ -57,9 +57,10 @@ function getTreeRssKb(parentPid) {
   }
 }
 
-// Check every 30 seconds. If workerd + wrangler tree exceeds 650MB,
-// proactively and gracefully recycle worker before V8 hits 1.4GB OOM crash.
-const MAX_TREE_RSS_KB = 650 * 1024;
+// Check every 30 seconds. If workerd + wrangler tree exceeds 1.5GB,
+// proactively and gracefully recycle worker before it runs away.
+// The tree idles at ~450-700MB under traffic; the old 650MB limit recycled it every 1-3 minutes.
+const MAX_TREE_RSS_KB = 1536 * 1024;
 let isRecycling = false;
 
 const watchdogInterval = setInterval(() => {
@@ -68,7 +69,7 @@ const watchdogInterval = setInterval(() => {
   if (rssKb > MAX_TREE_RSS_KB) {
     isRecycling = true;
     const mb = Math.round(rssKb / 1024);
-    console.warn(`[start-api] Watchdog: worker tree RSS is ${mb}MB (threshold: 650MB). Gracefully recycling worker...`);
+    console.warn(`[start-api] Watchdog: worker tree RSS is ${mb}MB (threshold: ${MAX_TREE_RSS_KB / 1024}MB). Gracefully recycling worker...`);
     clearInterval(watchdogInterval);
     child.kill("SIGTERM");
     setTimeout(() => {

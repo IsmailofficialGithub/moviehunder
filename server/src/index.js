@@ -1598,6 +1598,15 @@ function clientPlayUrls(subjectId, detailPath, se, ep) {
   );
 }
 
+// Hosts whose DNS lookup failed (e.g. a dead PLAY_HOSTS domain) are skipped for a while,
+// so every stream request doesn't first wait on a lookup that can't succeed.
+const DEAD_HOST_MS = 10 * 60_000;
+const deadHostUntil = new Map();
+
+function isDnsFailure(err) {
+  return /dns lookup failed|enotfound|getaddrinfo|no address associated/i.test(String(err?.message || err));
+}
+
 async function fetchStreams(domain, subjectId, detailPath, se, ep) {
   // Prefer one reliable host first; only fall through on failure to reduce 429 pressure.
   const candidates = [...cfg().PLAY_HOSTS, domain, cfg().DEFAULT_DOMAIN].filter(
@@ -1610,6 +1619,7 @@ async function fetchStreams(domain, subjectId, detailPath, se, ep) {
 
   for (let i = 0; i < candidates.length; i++) {
     const host = candidates[i];
+    if ((deadHostUntil.get(host) || 0) > Date.now()) continue;
     try {
       const streams = await playOnHost(
         host,
@@ -1630,6 +1640,7 @@ async function fetchStreams(domain, subjectId, detailPath, se, ep) {
       lastErr = new Error(`No streams from ${host}`);
     } catch (err) {
       lastErr = err;
+      if (isDnsFailure(err)) deadHostUntil.set(host, Date.now() + DEAD_HOST_MS);
       if (err.status === 429 || String(err.message || "").includes("429")) {
         saw429 = true;
         await sleep(1200 + i * 800);
