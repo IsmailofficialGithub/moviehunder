@@ -313,65 +313,69 @@ export default function PlayClient({ party = null } = {}) {
       setDetailLoading(true);
       setRecsLoading(true);
       try {
-        let detailData = null;
         let epData = null;
-
-        if (slugToFetch && !/^\d+$/.test(slugToFetch)) {
-          try {
-            detailData = await getDetail(slugToFetch);
-          } catch {}
-        }
-
-        // Search title to find real slug and alternate CDN dubs (e.g. [Hindi], [English])
         const queryTerm = getRootTitle(title, slugToFetch);
-        if (queryTerm) {
-          try {
-            const searchRes = await searchTitles(queryTerm);
-            const rootClean = queryTerm.toLowerCase();
-            const matching = (searchRes?.movies || []).filter((m) => {
-              const mRoot = getRootTitle(m.name, m.slug).toLowerCase();
-              return mRoot === rootClean || mRoot.includes(rootClean) || rootClean.includes(mRoot);
+        const rootClean = String(queryTerm || "").toLowerCase();
+
+        // Detail and the dub search run in parallel; each part of the page shows as soon as its
+        // data lands instead of waiting for the whole detail → search → recommendations chain.
+        const detailPromise =
+          slugToFetch && !/^\d+$/.test(slugToFetch)
+            ? getDetail(slugToFetch).catch(() => null)
+            : Promise.resolve(null);
+        const searchPromise = queryTerm
+          ? searchTitles(queryTerm)
+              .then((searchRes) => {
+                const matching = (searchRes?.movies || []).filter((m) => {
+                  const mRoot = getRootTitle(m.name, m.slug).toLowerCase();
+                  return mRoot === rootClean || mRoot.includes(rootClean) || rootClean.includes(mRoot);
+                });
+                return { searchRes, matching };
+              })
+              .catch(() => null)
+          : Promise.resolve(null);
+
+        // Alternate CDN dubs (e.g. [Hindi], [English]) fill in whenever the search finishes.
+        searchPromise.then((found) => {
+          if (cancelled || !found?.matching.length) return;
+          const seenL = new Set();
+          const uniqueDubs = found.matching
+            .map((m) => ({
+              label: extractLanguageTag(m.name, m.slug, m.badge) || "Original",
+              title: m.name,
+              slug: String(m.slug || "").replace(/^\/?detail\//, "").replace(/^\/+/, ""),
+              subjectId: m.subject_id ? String(m.subject_id) : "",
+              poster: m.poster_url || "",
+            }))
+            .filter((d) => {
+              if (seenL.has(d.label)) return false;
+              seenL.add(d.label);
+              return true;
             });
+          setAvailableDubs(uniqueDubs);
+        });
 
-            if (matching.length > 0) {
-              const dubs = matching.map((m) => {
-                const lang = extractLanguageTag(m.name, m.slug, m.badge) || "Original";
-                return {
-                  label: lang,
-                  title: m.name,
-                  slug: String(m.slug || "").replace(/^\/?detail\//, "").replace(/^\/+/, ""),
-                  subjectId: m.subject_id ? String(m.subject_id) : "",
-                  poster: m.poster_url || "",
-                };
-              });
-              const seenL = new Set();
-              const uniqueDubs = dubs.filter((d) => {
-                if (seenL.has(d.label)) return false;
-                seenL.add(d.label);
-                return true;
-              });
-              if (!cancelled) setAvailableDubs(uniqueDubs);
-            }
+        let detailData = await detailPromise;
 
-            if (!detailData?.metadata && (!epData?.seasons || epData.seasons.length === 0)) {
-              const found =
-                matching.find(
-                  (m) =>
-                    (subjectId && String(m.subject_id) === String(subjectId)) ||
-                    (m.name && m.name.toLowerCase() === title.toLowerCase()) ||
-                    (m.slug && m.slug.toLowerCase().includes(rootClean.replace(/\s+/g, "-")))
-                ) || searchRes?.movies?.[0];
-              if (found?.slug) {
-                const resSlug = String(found.slug).replace(/^\/?detail\//, "").replace(/^\/+/, "");
-                slugToFetch = resSlug;
-                try {
-                  detailData = await getDetail(resSlug);
-                } catch {
-                  epData = await getEpisodes(resSlug).catch(() => null);
-                }
-              }
+        // No usable detail for this slug: use the search to find the real slug.
+        if (!detailData?.metadata) {
+          const found = await searchPromise;
+          const hit =
+            found?.matching.find(
+              (m) =>
+                (subjectId && String(m.subject_id) === String(subjectId)) ||
+                (m.name && m.name.toLowerCase() === title.toLowerCase()) ||
+                (m.slug && m.slug.toLowerCase().includes(rootClean.replace(/\s+/g, "-")))
+            ) || found?.searchRes?.movies?.[0];
+          if (hit?.slug) {
+            const resSlug = String(hit.slug).replace(/^\/?detail\//, "").replace(/^\/+/, "");
+            slugToFetch = resSlug;
+            try {
+              detailData = await getDetail(resSlug);
+            } catch {
+              epData = await getEpisodes(resSlug).catch(() => null);
             }
-          } catch {}
+          }
         }
 
         if (cancelled) return;
@@ -387,6 +391,9 @@ export default function PlayClient({ party = null } = {}) {
         if (normalized.length > 0 && Number(se) <= 0) {
           setActiveSeason(String(normalized[0].season));
         }
+        // Episodes and details are ready; don't hold them behind recommendations.
+        setEpisodesLoading(false);
+        setDetailLoading(false);
 
         // Determine content type for recommended items
         const genreStr = String(meta?.genre || "").toLowerCase();

@@ -438,6 +438,9 @@ export default function StreamPlayer({
   const suppressClickRef = useRef(false);
   const lastEpKeyRef = useRef(`${subjectId}_${se}_${ep}`);
   const activeEpKeyRef = useRef(`${subjectId}_${se}_${ep}`);
+  // lastEpKeyRef starts equal to the opening episode, so the first load isn't a "new episode";
+  // track it separately so opening a title (e.g. from Continue Watching) starts playing.
+  const hasLoadedSourceRef = useRef(false);
 
   // Immediately pause and reset playback state on episode change so previous episode's timestamp doesn't bleed
   useEffect(() => {
@@ -1169,21 +1172,9 @@ export default function StreamPlayer({
 
     const isPlaying = !currentVid.paused && !currentVid.ended && (currentVid.currentTime || 0) > 0;
 
-    if (!isPlaying) {
-      standbyVid.src = targetSrc;
-      try {
-        standbyVid.currentTime = currentVid.currentTime || 0;
-      } catch {}
-      standbyVid.load();
-      const nextSlot = activeSlotRef.current === "A" ? "B" : "A";
-      activeSlotRef.current = nextSlot;
-      setActiveSlot(nextSlot);
-      videoRef.current = standbyVid;
-      setAppliedSrc(targetSrc);
-      return;
-    }
-
-    // Video is actively playing: pre-buffer standbyVid in background while currentVid keeps playing with audio!
+    // Pre-buffer the new quality in standbyVid while currentVid keeps showing (and playing), and only
+    // swap once standbyVid can show frames at the current position. Swapping onto an empty player
+    // made it reload from scratch: a black screen and a jerk on every quality change.
     if (preloaderTimerRef.current) clearTimeout(preloaderTimerRef.current);
 
     standbyVid.src = targetSrc;
@@ -1220,13 +1211,21 @@ export default function StreamPlayer({
     };
 
     const onStandbyCanPlay = () => {
+      let drift = 0;
       try {
-        const drift = Math.abs((currentVid.currentTime || 0) - (standbyVid.currentTime || 0));
+        drift = Math.abs((currentVid.currentTime || 0) - (standbyVid.currentTime || 0));
         if (drift > 0.4) {
           standbyVid.currentTime = currentVid.currentTime || 0;
         }
       } catch {}
-      standbyVid.play().catch(() => {});
+      if (isPlaying) {
+        standbyVid.play().catch(() => {});
+      } else if (drift > 0.4) {
+        // Paused: swap once the frame at the paused position is decoded.
+        standbyVid.addEventListener("seeked", doSwap, { once: true });
+      } else {
+        doSwap();
+      }
     };
 
     const onStandbyPlaying = () => {
@@ -1237,14 +1236,29 @@ export default function StreamPlayer({
     standbyVid.addEventListener("canplay", onStandbyCanPlay, { once: true });
     standbyVid.addEventListener("playing", onStandbyPlaying, { once: true });
 
-    // Safety fallback: generous window so background preloading completes without rushing
-    preloaderTimerRef.current = setTimeout(doSwap, 6000);
+    // If the new quality fails to load, hand over anyway so the normal retry/friendly error runs.
+    standbyVid.addEventListener("error", doSwap, { once: true });
+
+    // Safety net if events are missed: swap only once standbyVid has buffered data at the position.
+    // No time limit: the current quality keeps playing, and a slow CDN can take 30s+ for large files.
+    const checkStandby = () => {
+      if (swapped) return;
+      if (standbyVid.readyState >= 3) {
+        if (isPlaying) standbyVid.play().catch(() => {});
+        doSwap();
+        return;
+      }
+      preloaderTimerRef.current = setTimeout(checkStandby, 1000);
+    };
+    preloaderTimerRef.current = setTimeout(checkStandby, 6000);
 
     return () => {
       if (preloaderTimerRef.current) clearTimeout(preloaderTimerRef.current);
       standbyVid.removeEventListener("loadedmetadata", onStandbyMetadata);
       standbyVid.removeEventListener("canplay", onStandbyCanPlay);
       standbyVid.removeEventListener("playing", onStandbyPlaying);
+      standbyVid.removeEventListener("seeked", doSwap);
+      standbyVid.removeEventListener("error", doSwap);
     };
   }, [targetSrc, qualityIndex, appliedSrc, subjectId, se, ep]);
 
@@ -1268,6 +1282,17 @@ export default function StreamPlayer({
 
     const curTime = video.currentTime || 0;
     const wasPlaying = !video.paused && !video.ended;
+    const isFirstLoad = !hasLoadedSourceRef.current;
+    hasLoadedSourceRef.current = true;
+    const shouldAutoplay = wasPlaying || ((isNewEp || isFirstLoad) && !partyModeRef.current);
+    const startPlayback = () => {
+      video.play().catch((err) => {
+        // No user gesture yet (e.g. a link opened in a new tab): browsers only allow muted autoplay.
+        if (err?.name !== "NotAllowedError") return;
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    };
 
     let resume = 0;
     if (!isNewEp) {
@@ -1320,7 +1345,9 @@ export default function StreamPlayer({
     }
 
     try {
-      video.currentTime = Math.max(0, resume);
+      // Seeking (even to the same spot) drops readyState, which made the isAlreadyLoaded check below
+      // reload a player that a quality swap had just handed over fully buffered. Only seek if needed.
+      if (Math.abs((video.currentTime || 0) - resume) > 1) video.currentTime = Math.max(0, resume);
     } catch {}
 
     const syncAudioTracks = () => {
@@ -1388,10 +1415,14 @@ export default function StreamPlayer({
 
     const isHls = typeof appliedSrc === "string" && (appliedSrc.includes(".m3u8") || appliedSrc.includes("/mpd/"));
 
+    // Compare the src attribute we set: currentSrc reports the post-redirect URL (/api/media → /p/),
+    // so it never matched and every seamless quality swap reloaded the new player from scratch.
     const isAlreadyLoaded =
       !isNewEp &&
       video.readyState >= 2 &&
-      (video.src === appliedSrc || (video.currentSrc && video.currentSrc.includes(appliedSrc)));
+      (video.getAttribute("src") === appliedSrc ||
+        video.src === appliedSrc ||
+        (video.currentSrc && video.currentSrc.includes(appliedSrc)));
 
     if (!isAlreadyLoaded) {
       if (isHls && Hls.isSupported()) {
@@ -1414,9 +1445,7 @@ export default function StreamPlayer({
             if (resume > 0) video.currentTime = resume;
           } catch {}
           syncAudioTracks();
-          if (wasPlaying || (isNewEp && !partyModeRef.current)) {
-            video.play().catch(() => {});
-          }
+          if (shouldAutoplay) startPlayback();
         });
 
         hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
@@ -1463,9 +1492,7 @@ export default function StreamPlayer({
         video.audioTracks.addEventListener?.("removetrack", syncAudioTracks);
         video.audioTracks.addEventListener?.("change", syncAudioTracks);
       }
-      if (wasPlaying || (isNewEp && !partyModeRef.current)) {
-        video.play().catch(() => {});
-      }
+      if (shouldAutoplay) startPlayback();
     };
 
     if (!isAlreadyLoaded) {
