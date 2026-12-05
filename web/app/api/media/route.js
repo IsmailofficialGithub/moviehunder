@@ -2,7 +2,7 @@
 // Redirects video requests directly to upstream CDN or relay to consume 0 Vercel bandwidth
 import { NextResponse } from "next/server";
 import { verifyPlaybackTicket } from "../../../lib/mediaSecurity";
-import { getPlayRelayBase } from "../../../lib/config";
+import { getPlayRelayBase, mediaTicketUrl } from "../../../lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +42,13 @@ async function handleMedia(request) {
       );
     }
 
+    // Production: hand the (already verified) ticket to nginx; the CDN address stays server-side.
+    const nginxUrl = mediaTicketUrl(ticket);
+    if (/^https?:\/\//.test(nginxUrl)) return Response.redirect(nginxUrl, 302);
+
     const relayBase = getPlayRelayBase();
 
-    // If relay is configured, redirect to relay to handle CDN headers and streaming
+    // Local dev: redirect to the local relay to handle CDN headers and streaming
     if (relayBase) {
       let base = relayBase;
       try {

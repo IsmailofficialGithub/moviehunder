@@ -1,6 +1,6 @@
 import "../../../../lib/network.js";
 import { NextResponse } from "next/server";
-import { getApiBase, getPlayRelayBase } from "../../../../lib/config";
+import { getApiBase, getPlayRelayBase, mediaTicketUrl } from "../../../../lib/config";
 import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
 import { resolveServer2Streams } from "../../../../lib/server2Resolver";
 
@@ -187,8 +187,6 @@ export async function GET(request) {
     const { data, via, streamDomain } = resolved;
     const rawSources = Array.isArray(data.sources) ? data.sources : [];
 
-    const relayBase = getPlayRelayBase();
-
     // Mask raw CDN URLs by converting them into secure, short-lived playback tickets
     const maskedSources = rawSources
       .filter((s) => s?.url)
@@ -196,9 +194,7 @@ export async function GET(request) {
         const height =
           parseInt(String(s.resolution || "").replace(/p$/i, ""), 10) || 0;
         const ticket = createPlaybackTicket(s.url);
-        const directUrl = relayBase
-          ? `${relayBase}/api/media?ticket=${ticket}`
-          : `/api/media?ticket=${ticket}`;
+        const directUrl = mediaTicketUrl(ticket);
         return {
           url: `/api/media?ticket=${ticket}`,
           direct_url: directUrl,
