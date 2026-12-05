@@ -13,6 +13,7 @@ import { URL } from "node:url";
 import { createConfig, setActiveConfig, cfg } from "./src/config.js";
 import { authorizeClient } from "./src/cors.js";
 import { handleNodeApi, isNodeApiPath } from "./src/nodeApi.js";
+import { verifyPlaybackTicket } from "./src/mediaTicket.js";
 
 function loadDotEnv(filePath) {
   if (!existsSync(filePath)) return {};
@@ -389,6 +390,34 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 0;
 server.headersTimeout = 0;
 server.timeout = 0;
+
+// nginx auth_request target for /p/<ticket>: unseals the ticket so nginx streams from the CDN
+// itself and video bytes never pass through Node. Loopback only: the reply holds the CDN address.
+const TICKET_AUTH_PORT = Number(process.env.TICKET_AUTH_PORT || 8786);
+http
+  .createServer((req, res) => {
+    let target;
+    try {
+      const u = new URL(req.url, "http://local");
+      const ticket = u.pathname.startsWith("/p/") ? u.pathname.slice(3) : u.searchParams.get("t");
+      target = new URL(verifyPlaybackTicket(ticket));
+    } catch {
+      res.writeHead(403).end();
+      return;
+    }
+    if (!/^https?:$/.test(target.protocol) || !cfg().isAllowedMediaHost(target.hostname)) {
+      res.writeHead(403).end();
+      return;
+    }
+    res.writeHead(204, {
+      "X-Media-Upstream": target.href,
+      "X-Media-Origin": cfg().PLAY_HOSTS[0] || cfg().DEFAULT_DOMAIN,
+    });
+    res.end();
+  })
+  .listen(TICKET_AUTH_PORT, "127.0.0.1", () => {
+    console.log(`Ticket auth on http://127.0.0.1:${TICKET_AUTH_PORT}`);
+  });
 
 server.listen(PORT, "0.0.0.0", async () => {
   console.log(`Play relay on http://0.0.0.0:${PORT}`);
