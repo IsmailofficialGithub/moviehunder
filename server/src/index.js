@@ -56,6 +56,39 @@ async function fetchWithRetry(url, init = {}, attempts = 3) {
   throw lastErr || new Error(`Upstream failed for ${url}`);
 }
 
+/**
+ * Short shared cache for catalog lookups (detail/episodes/search), which were recomputed upstream
+ * on every request (2-5s each). Only 200s are stored, and only the body: CORS headers depend on
+ * the caller, so they are re-applied per request.
+ */
+async function cachedRoute(key, ttl, handler) {
+  const cacheKey = new Request(`https://route-cache.local${key}`, { method: "GET" });
+  try {
+    const hit = await caches.default.match(cacheKey);
+    if (hit) {
+      return new Response(await hit.text(), {
+        headers: { "Content-Type": "application/json", ...activeCorsHeaders() },
+      });
+    }
+  } catch {
+    /* cache unavailable */
+  }
+  const resp = await handler();
+  if (resp.status === 200) {
+    try {
+      await caches.default.put(
+        cacheKey,
+        new Response(await resp.clone().text(), {
+          headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` },
+        })
+      );
+    } catch {
+      /* ignore cache write failures */
+    }
+  }
+  return resp;
+}
+
 /** Edge cache for list endpoints — avoids upstream 429s */
 async function cachedJson(url, { ttl = 300, init = {} } = {}) {
   try {
@@ -362,18 +395,26 @@ async function handleRequest(request, env) {
 
       // ── Search ────────────────────────────────────────────
       if (p === "/search/suggest" || p === "/api/search/suggest") return await handleSearchSuggest(url.searchParams);
-      if (p === "/search" || p === "/api/search") return await handleSearch(url.searchParams);
+      if (p === "/search" || p === "/api/search") {
+        return await cachedRoute(`/search${url.search}`, 600, () => handleSearch(url.searchParams));
+      }
 
       // ── Recommendations ──────────────────────────────────
       if (p === "/recommendations" || p === "/api/recommendations") return await handleRecommendations(url.searchParams);
 
       // ── Detail ────────────────────────────────────────────
       m = p.match(/^\/(?:api\/)?detail\/(.+)$/);
-      if (m) return await handleDetail(decodeURIComponent(m[1]));
+      if (m) {
+        const slug = decodeURIComponent(m[1]);
+        return await cachedRoute(`/detail/${encodeURIComponent(slug)}`, 900, () => handleDetail(slug));
+      }
 
       // ── Episodes ──────────────────────────────────────────
       m = p.match(/^\/(?:api\/)?episodes\/(.+)$/);
-      if (m) return await handleEpisodes(decodeURIComponent(m[1]));
+      if (m) {
+        const slug = decodeURIComponent(m[1]);
+        return await cachedRoute(`/episodes/${encodeURIComponent(slug)}`, 900, () => handleEpisodes(slug));
+      }
 
       // ── Streaming ─────────────────────────────────────────
       m = p.match(/^\/api\/stream\/(\d+)$/);
