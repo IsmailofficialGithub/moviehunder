@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
 import { searchSubdl, subdlConfigured } from "../../../../lib/subdl";
 
 export const dynamic = "force-dynamic";
+
+// The player auto-searches on every play, so uncached this spent one SubDL call per viewer per
+// episode and exhausted the daily quota. One lookup per title/episode per 12h, shared by everyone.
+// Thrown errors (quota, network) are not cached.
+const cachedSearchSubdl = unstable_cache(
+  (query, season, episode, languages, type) =>
+    searchSubdl({ query, season, episode, languages, type }),
+  ["subdl-search-v1"],
+  { revalidate: 12 * 60 * 60 }
+);
 
 export async function GET(request) {
   try {
@@ -31,13 +42,13 @@ export async function GET(request) {
       );
     }
 
-    const results = await searchSubdl({
-      query: query.trim(),
+    const results = await cachedSearchSubdl(
+      query.trim().toLowerCase(),
       season,
       episode,
       languages,
-      type: type || undefined,
-    });
+      type || undefined
+    );
 
     return NextResponse.json({
       ok: true,
@@ -48,6 +59,18 @@ export async function GET(request) {
     });
   } catch (err) {
     console.error("[subtitles/search]", err);
+    if (/daily limit|429|rate.?limit/i.test(String(err?.message || ""))) {
+      return NextResponse.json(
+        {
+          ok: false,
+          configured: true,
+          rateLimited: true,
+          error: "Subtitle search is busy right now. Please try again later.",
+          results: [],
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       {
         ok: false,
