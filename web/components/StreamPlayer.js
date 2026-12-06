@@ -179,6 +179,15 @@ const DISPLAY_MODES = [
   { id: "zoom", label: "Zoom", hint: "Larger view", fit: "contain", scale: 1.18 },
 ];
 
+// iPhone/iPod Safari can't make an element fullscreen, only the <video> itself (natively).
+function isIOSPhone() {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && window.screen.width < 768)
+  );
+}
+
 // Render overlays inside the fullscreen element so they stay visible when expanded.
 function FullscreenPortal({ children }) {
   const [target, setTarget] = useState(null);
@@ -269,6 +278,8 @@ export default function StreamPlayer({
   const bandwidthRef = useRef(null);
   const autoQualityRef = useRef(autoQuality);
   autoQualityRef.current = autoQuality;
+  // True from opening a video until its first frame plays: show a spinner in place of play/pause.
+  const [awaitingStart, setAwaitingStart] = useState(false);
   const [status, setStatusInternal] = useState("idle");
   const setStatus = (st) => {
     setStatusInternal(st);
@@ -636,6 +647,25 @@ export default function StreamPlayer({
   const handleClickCapture = useCallback((e) => {
     // If click is on interactive controls, settings, or modals, never suppress!
     const path = typeof e.composedPath === "function" ? e.composedPath() : [];
+
+    // iPhone: open native video fullscreen ourselves and stop the click here, in the capture phase,
+    // before media-chrome's button sees it. Both used to run, so the second call closed fullscreen
+    // straight after the first opened it and the button seemed dead.
+    const onFullscreenBtn =
+      e.target?.closest?.("media-fullscreen-button") ||
+      path.some((el) => el.tagName === "MEDIA-FULLSCREEN-BUTTON");
+    if (onFullscreenBtn && isIOSPhone()) {
+      const v = videoRef.current;
+      if (v?.webkitEnterFullscreen) {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen?.();
+          else v.webkitEnterFullscreen();
+        } catch {}
+        return;
+      }
+    }
     if (
       e.target?.closest?.(
         `.${styles.settingsModal}, .${styles.subModal}, .${styles.settingsPanel}, .${styles.subPanel}, media-play-button, button, .${styles.centerOverlay}, .${styles.controlsWrapper}`
@@ -930,29 +960,6 @@ export default function StreamPlayer({
     return () => window.removeEventListener("keydown", onKey);
   }, [subPanelOpen, settingsOpen]);
 
-  const handleFullscreenClick = useCallback((e) => {
-    const v = videoRef.current || (activeSlot === "A" ? videoRefA.current : videoRefB.current);
-
-    // On iOS (iPhone/iPod) WebKit where element fullscreen is restricted or doesn't rotate,
-    // trigger native video fullscreen directly
-    const isIOS =
-      typeof navigator !== "undefined" &&
-      (/iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && window.screen.width < 768));
-
-    if (isIOS && v?.webkitEnterFullscreen) {
-      e?.preventDefault?.();
-      e?.stopPropagation?.();
-      try {
-        if (v.webkitDisplayingFullscreen) {
-          v.webkitExitFullscreen?.();
-        } else {
-          v.webkitEnterFullscreen();
-        }
-      } catch {}
-    }
-  }, [activeSlot]);
-
   // Re-synchronize MediaController when active video slot or server changes
   useEffect(() => {
     const controller = controllerRef.current;
@@ -1177,7 +1184,19 @@ export default function StreamPlayer({
       setAppliedSrc(targetSrc);
       return;
     }
-    if (targetSrc === appliedSrc) return;
+    if (targetSrc === appliedSrc) {
+      // Nothing to switch to (e.g. a slow step up was cancelled): stop the hidden player's download.
+      const hidden = activeSlotRef.current === "A" ? videoRefB.current : videoRefA.current;
+      const hiddenSrc = hidden?.getAttribute("src");
+      if (hidden && hidden !== videoRef.current && hiddenSrc && hiddenSrc !== appliedSrc) {
+        try {
+          hidden.pause();
+          hidden.removeAttribute("src");
+          hidden.load();
+        } catch {}
+      }
+      return;
+    }
 
     const currentKey = `${subjectId}_${se}_${ep}`;
     const isNewEp = lastEpKeyRef.current !== currentKey;
@@ -1330,6 +1349,8 @@ export default function StreamPlayer({
   qualityIndexRef.current = qualityIndex;
   const switchPendingRef = useRef(false);
   switchPendingRef.current = Boolean(targetSrc && appliedSrc && targetSrc !== appliedSrc);
+  const appliedSrcRef = useRef(appliedSrc);
+  appliedSrcRef.current = appliedSrc;
 
   useEffect(() => {
     if (!autoQuality || !mounted || status !== "ready" || sources.length < 2) return;
@@ -1348,7 +1369,7 @@ export default function StreamPlayer({
 
     const tick = () => {
       const v = videoRef.current;
-      if (!v || hlsRef.current || switchPendingRef.current || v.seeking) {
+      if (!v || hlsRef.current || v.seeking) {
         last = null;
         return;
       }
@@ -1357,6 +1378,39 @@ export default function StreamPlayer({
       if (!srcs[qi]) return;
       const dur = v.duration;
       const now = Date.now();
+
+      // A switch is still loading. If the current player is starving meanwhile, the target is
+      // too heavy for this connection too: aim one step lower instead of waiting it out.
+      if (switchPendingRef.current) {
+        last = null;
+        const starving = !v.paused && !v.ended && v.readyState < 3;
+        stallTicks = starving ? stallTicks + 1 : 0;
+        // A step up that still isn't ready after 30s means the connection got slower: cancel it
+        // (stay on the playing quality) instead of letting it eat the line.
+        const playingIdx = srcs.findIndex((x) => proxiedMediaUrl(x.url) === appliedSrcRef.current);
+        if (
+          playingIdx >= 0 &&
+          now - lastSwitchAt > 30000 &&
+          sourceBitrate(srcs[qi], dur) > sourceBitrate(srcs[playingIdx], dur)
+        ) {
+          bandwidthRef.current = (bandwidthRef.current || 0) * 0.5;
+          lastSwitchAt = now;
+          lastDownAt = now;
+          stallTicks = 0;
+          setQualityIndex(playingIdx);
+          return;
+        }
+        if (stallTicks >= 3 && now - lastSwitchAt > 6000) {
+          const lower = stepDownIndex(srcs, qi, dur);
+          if (lower !== qi) {
+            lastSwitchAt = now;
+            lastDownAt = now;
+            stallTicks = 0;
+            setQualityIndex(lower);
+          }
+        }
+        return;
+      }
       const t = v.currentTime || 0;
       const bufEnd = bufferedEndAt(v, t);
       const ahead = bufEnd - t;
@@ -1382,7 +1436,9 @@ export default function StreamPlayer({
       let next = qi;
 
       if ((stallTicks >= 2 || (ahead < 8 && est > 0 && est * SAFETY_DOWN < rate)) && sinceSwitch > 8000) {
-        next = est > 0 ? pickIndexForBandwidth(srcs, est, dur) : qi;
+        // A stall means the estimate is too optimistic: trust only half of it.
+        const usable = stallTicks >= 2 ? est * 0.5 : est;
+        next = usable > 0 ? pickIndexForBandwidth(srcs, usable, dur) : qi;
         if (sourceBitrate(srcs[next], dur) >= rate) next = stepDownIndex(srcs, qi, dur);
         if (next !== qi) lastDownAt = now;
       } else if (est > 0 && ahead >= 15 && sinceSwitch > 20000 && now - lastDownAt > 60000) {
@@ -1428,11 +1484,18 @@ export default function StreamPlayer({
     const startPlayback = () => {
       video.play().catch((err) => {
         // No user gesture yet (e.g. a link opened in a new tab): browsers only allow muted autoplay.
-        if (err?.name !== "NotAllowedError") return;
+        if (err?.name !== "NotAllowedError") {
+          if (err?.name !== "AbortError") setAwaitingStart(false);
+          return;
+        }
         video.muted = true;
-        video.play().catch(() => {});
+        video.play().catch(() => setAwaitingStart(false));
       });
     };
+    const clearAwaitingStart = () => setAwaitingStart(false);
+    setAwaitingStart(Boolean(shouldAutoplay && video.paused));
+    video.addEventListener("playing", clearAwaitingStart);
+    video.addEventListener("error", clearAwaitingStart);
 
     let resume = 0;
     if (!isNewEp) {
@@ -1686,6 +1749,8 @@ export default function StreamPlayer({
       video.removeEventListener("loadeddata", onReady);
       video.removeEventListener("loadedmetadata", onReady);
       video.removeEventListener("error", onVideoError);
+      video.removeEventListener("playing", clearAwaitingStart);
+      video.removeEventListener("error", clearAwaitingStart);
       if (video.audioTracks) {
         video.audioTracks.removeEventListener?.("addtrack", syncAudioTracks);
         video.audioTracks.removeEventListener?.("removetrack", syncAudioTracks);
@@ -2835,6 +2900,7 @@ export default function StreamPlayer({
           <MediaController
             ref={controllerRef}
             className={styles.controller}
+            data-starting={awaitingStart ? "" : undefined}
             hotkeys="nospace"
             nohotkeys={partyLocked ? "" : undefined}
             autohide="5"
@@ -2975,7 +3041,12 @@ export default function StreamPlayer({
                     <SkipBack size={20} fill="currentColor" strokeWidth={2} />
                   </button>
                 ) : null}
-                {!partyLocked && <MediaPlayButton />}
+                {!partyLocked &&
+                  (awaitingStart ? (
+                    <span className={styles.bottomStartSpinner} role="status" aria-label="Loading video" />
+                  ) : (
+                    <MediaPlayButton />
+                  ))}
                 {nextEpisode && onNextEpisode ? (
                   <button
                     type="button"
@@ -3023,7 +3094,7 @@ export default function StreamPlayer({
                   <Settings size={20} strokeWidth={2} />
                 </button>
                 {!partyLocked && <MediaPlaybackRateButton rates={[0.5, 0.75, 1, 1.25, 1.5, 2]} />}
-                <MediaFullscreenButton onClick={handleFullscreenClick} />
+                <MediaFullscreenButton />
               </MediaControlBar>
             </div>
           </MediaController>

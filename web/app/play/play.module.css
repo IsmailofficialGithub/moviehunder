@@ -814,31 +814,35 @@ button.downloadBtn {
 .eqBar2,
 .eqBar3 {
   width: 2px;
+  height: 100%;
   background-color: #ffffff;
   border-radius: 1px;
+  /* Animate transform, not height: height re-laid-out and repainted the page every frame, which
+     (with the blurred overlays) made the video drop ~30% of its frames. */
+  transform-origin: bottom;
+  will-change: transform;
 }
 
 .eqBar1 {
-  height: 60%;
+  transform: scaleY(0.6);
   animation: eqBounce 0.8s ease-in-out infinite alternate;
 }
 
 .eqBar2 {
-  height: 100%;
   animation: eqBounce 0.6s ease-in-out infinite alternate 0.2s;
 }
 
 .eqBar3 {
-  height: 40%;
+  transform: scaleY(0.4);
   animation: eqBounce 0.7s ease-in-out infinite alternate 0.4s;
 }
 
 @keyframes eqBounce {
   0% {
-    height: 25%;
+    transform: scaleY(0.25);
   }
   100% {
-    height: 100%;
+    transform: scaleY(1);
   }
 }
 
