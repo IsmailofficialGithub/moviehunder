@@ -90,6 +90,8 @@ function normalizeSources(sources) {
       const height = parseInt(String(s.resolution || "").replace(/p$/i, ""), 10) || 0;
       return {
         url: s.url,
+        // nginx /p/<ticket> link (production); used for downloads so the file never touches Vercel.
+        direct_url: s.direct_url || null,
         resolution: s.resolution || (height ? `${height}p` : "Auto"),
         height,
         format: s.format || "MP4",

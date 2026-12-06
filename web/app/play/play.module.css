@@ -152,6 +152,18 @@
   outline-offset: 2px;
 }
 
+.saveVideoBtn {
+  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
+  border-color: var(--accent-border, rgba(189, 132, 219, 0.45));
+  color: #f1e4f8;
+}
+
+.saveVideoBtn:hover:not(:disabled) {
+  background: rgba(189, 132, 219, 0.24);
+  border-color: var(--accent-light, #bd84db);
+  color: #ffffff;
+}
+
 .watchlistHeaderBtnSaved {
   background: #ffffff;
   color: #050505;

@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Loader2,
   Bookmark,
+  Download,
   Star,
   Clock,
   Film,
@@ -24,6 +25,7 @@ import {
 import StreamPlayer from "../../components/StreamPlayer";
 import CreatePartyButton from "../../components/party/CreatePartyButton";
 import { openAppDownloadModal } from "../../components/AppDownloadPrompt";
+import DownloadSheet from "../../components/DownloadSheet";
 import { getDetail, getEpisodes, getRecommendations, searchTitles } from "../../lib/api";
 import { useAuth } from "../../components/AuthProvider";
 import { addHistoryItem } from "../../lib/guestHistory";
@@ -255,6 +257,8 @@ export default function PlayClient({ party = null } = {}) {
   const [selectedQuality, setSelectedQuality] = useState(0);
   // Auto quality is the default: the player picks and adapts it to the viewer's connection.
   const [autoQuality, setAutoQuality] = useState(true);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const closeDownload = useCallback(() => setDownloadOpen(false), []);
   const [activeServer, setActiveServer] = useState(initialServer);
   const [availableAudioLanguages, setAvailableAudioLanguages] = useState([]);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -1136,6 +1140,17 @@ export default function PlayClient({ party = null } = {}) {
         <div className={styles.headerActions}>
           <button
             type="button"
+            className={`${styles.watchlistHeaderBtn} ${styles.saveVideoBtn}`}
+            onClick={() => setDownloadOpen(true)}
+            title="Download this video"
+            aria-haspopup="dialog"
+          >
+            <Download size={14} />
+            <span>Download</span>
+          </button>
+
+          <button
+            type="button"
             className={styles.downloadBtn}
             onClick={() => openAppDownloadModal()}
             title="Download Native App"
@@ -1197,6 +1212,19 @@ export default function PlayClient({ party = null } = {}) {
           )}
         </div>
       </header>
+
+      <DownloadSheet
+        open={downloadOpen}
+        onClose={closeDownload}
+        sources={streamMeta?.sources || []}
+        loading={!streamMeta}
+        title={title}
+        subtitle={
+          isSeries && Number(se) > 0 && Number(ep) > 0
+            ? `S${String(se).padStart(2, "0")} E${String(ep).padStart(2, "0")}`
+            : ""
+        }
+      />
 
       {!subjectId || !detailPath ? (
         <div className={styles.errorBox}>
