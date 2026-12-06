@@ -26,16 +26,34 @@ function pickSource(sources, wanted) {
   return [...usable].sort((a, b) => (a.height || 0) - (b.height || 0))[0];
 }
 
-/** Start a browser download. The link is nginx /p/<ticket>; the CDN marks it as an attachment. */
+/**
+ * Start a browser download. The link is nginx /p/<ticket>; the CDN marks it as an attachment.
+ * Each file gets its own hidden iframe: starting downloads by navigating the page (link clicks)
+ * made each new one cancel the previous one if the server hadn't answered yet, so only the last
+ * few episodes downloaded. iOS Safari doesn't download from iframes, so it gets a link click.
+ */
 function triggerDownload(href) {
-  const a = document.createElement("a");
-  a.href = href;
-  a.rel = "noopener";
-  a.setAttribute("download", "");
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => a.remove(), 1000);
+  const isIOS =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    const a = document.createElement("a");
+    a.href = href;
+    a.rel = "noopener";
+    a.setAttribute("download", "");
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 1000);
+    return;
+  }
+  const frame = document.createElement("iframe");
+  frame.style.display = "none";
+  frame.setAttribute("aria-hidden", "true");
+  frame.src = href;
+  document.body.appendChild(frame);
+  // The browser's download manager owns the file once it starts; tidy the frame up later.
+  setTimeout(() => frame.remove(), 120000);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
