@@ -1341,6 +1341,30 @@
   display: none !important;
 }
 
+/* Opening a video: spinner in place of play/pause until the first frame plays (the video still
+   counts as paused while it loads, which used to show a play button). */
+.controller[data-starting] .bufferingLoader {
+  display: block !important;
+}
+
+.controller[data-starting] .centerOverlay > media-play-button,
+.controller[data-starting] .centerNavBtn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.bottomStartSpinner {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin: 0 11px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
 .bottomBar media-play-button {
   cursor: pointer !important;
   pointer-events: auto !important;
@@ -1348,11 +1372,10 @@
 }
 
 .centerOverlay > media-play-button {
+  /* No backdrop blur: it sits over the playing video, so it is re-blurred every frame. */
   pointer-events: auto;
   border-radius: 999px !important;
-  background: rgba(10, 10, 14, 0.55) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(10, 10, 14, 0.7) !important;
   --media-control-background: transparent;
 }
 
@@ -1519,12 +1542,11 @@
 }
 
 .centerPlayBtnLoader {
+  /* No backdrop blur: it sits over the playing video, so it is re-blurred every frame. */
   width: 64px;
   height: 64px;
   border-radius: 999px;
-  background: rgba(10, 10, 14, 0.55);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(10, 10, 14, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;

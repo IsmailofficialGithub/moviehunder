@@ -24,6 +24,16 @@ import {
   resolveStreams,
 } from "../lib/stream";
 import {
+  AUTO_MAX_HEIGHT,
+  SAFETY_DOWN,
+  blendEstimate,
+  initialBandwidth,
+  pickIndexForBandwidth,
+  saveBandwidth,
+  sourceBitrate,
+  stepDownIndex,
+} from "../lib/autoQuality";
+import {
   applySyncToTrack,
   cleanSearchTitle,
   cueAtTime,
@@ -169,6 +179,15 @@ const DISPLAY_MODES = [
   { id: "zoom", label: "Zoom", hint: "Larger view", fit: "contain", scale: 1.18 },
 ];
 
+// iPhone/iPod Safari can't make an element fullscreen, only the <video> itself (natively).
+function isIOSPhone() {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && window.screen.width < 768)
+  );
+}
+
 // Render overlays inside the fullscreen element so they stay visible when expanded.
 function FullscreenPortal({ children }) {
   const [target, setTarget] = useState(null);
@@ -209,6 +228,8 @@ export default function StreamPlayer({
   onStreamMeta = null,
   qualityIndex: externalQualityIndex = null,
   onQualityChange: externalOnQualityChange = null,
+  autoQuality: externalAutoQuality = null,
+  onAutoQualityChange: externalOnAutoQualityChange = null,
   audioLanguage = "Original",
   onAvailableAudioLanguages = null,
   server = "1",
@@ -247,6 +268,18 @@ export default function StreamPlayer({
       externalOnQualityChange(idx);
     }
   };
+  // Auto quality (default): pick and adapt the quality to the viewer's connection speed.
+  const [internalAutoQuality, setInternalAutoQuality] = useState(true);
+  const autoQuality = externalAutoQuality !== null ? Boolean(externalAutoQuality) : internalAutoQuality;
+  const setAutoQuality = (on) => {
+    setInternalAutoQuality(on);
+    if (typeof externalOnAutoQualityChange === "function") externalOnAutoQualityChange(on);
+  };
+  const bandwidthRef = useRef(null);
+  const autoQualityRef = useRef(autoQuality);
+  autoQualityRef.current = autoQuality;
+  // True from opening a video until its first frame plays: show a spinner in place of play/pause.
+  const [awaitingStart, setAwaitingStart] = useState(false);
   const [status, setStatusInternal] = useState("idle");
   const setStatus = (st) => {
     setStatusInternal(st);
@@ -614,6 +647,25 @@ export default function StreamPlayer({
   const handleClickCapture = useCallback((e) => {
     // If click is on interactive controls, settings, or modals, never suppress!
     const path = typeof e.composedPath === "function" ? e.composedPath() : [];
+
+    // iPhone: open native video fullscreen ourselves and stop the click here, in the capture phase,
+    // before media-chrome's button sees it. Both used to run, so the second call closed fullscreen
+    // straight after the first opened it and the button seemed dead.
+    const onFullscreenBtn =
+      e.target?.closest?.("media-fullscreen-button") ||
+      path.some((el) => el.tagName === "MEDIA-FULLSCREEN-BUTTON");
+    if (onFullscreenBtn && isIOSPhone()) {
+      const v = videoRef.current;
+      if (v?.webkitEnterFullscreen) {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen?.();
+          else v.webkitEnterFullscreen();
+        } catch {}
+        return;
+      }
+    }
     if (
       e.target?.closest?.(
         `.${styles.settingsModal}, .${styles.subModal}, .${styles.settingsPanel}, .${styles.subPanel}, media-play-button, button, .${styles.centerOverlay}, .${styles.controlsWrapper}`
@@ -908,29 +960,6 @@ export default function StreamPlayer({
     return () => window.removeEventListener("keydown", onKey);
   }, [subPanelOpen, settingsOpen]);
 
-  const handleFullscreenClick = useCallback((e) => {
-    const v = videoRef.current || (activeSlot === "A" ? videoRefA.current : videoRefB.current);
-
-    // On iOS (iPhone/iPod) WebKit where element fullscreen is restricted or doesn't rotate,
-    // trigger native video fullscreen directly
-    const isIOS =
-      typeof navigator !== "undefined" &&
-      (/iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && window.screen.width < 768));
-
-    if (isIOS && v?.webkitEnterFullscreen) {
-      e?.preventDefault?.();
-      e?.stopPropagation?.();
-      try {
-        if (v.webkitDisplayingFullscreen) {
-          v.webkitExitFullscreen?.();
-        } else {
-          v.webkitEnterFullscreen();
-        }
-      } catch {}
-    }
-  }, [activeSlot]);
-
   // Re-synchronize MediaController when active video slot or server changes
   useEffect(() => {
     const controller = controllerRef.current;
@@ -1033,7 +1062,16 @@ export default function StreamPlayer({
         throw new Error("No playable streams returned");
       }
       setSources(result.sources);
-      setQualityIndex(pickDefaultIndex(result.sources));
+      if (autoQualityRef.current) {
+        if (!(bandwidthRef.current > 0)) bandwidthRef.current = initialBandwidth();
+        setQualityIndex(
+          bandwidthRef.current > 0
+            ? pickIndexForBandwidth(result.sources, bandwidthRef.current, 0)
+            : pickDefaultIndex(result.sources)
+        );
+      } else {
+        setQualityIndex(pickDefaultIndex(result.sources));
+      }
       setStatus("ready");
       if (typeof onStreamMeta === "function") {
         onStreamMeta({ host: result.host, sources: result.sources, via: result.via });
@@ -1146,7 +1184,19 @@ export default function StreamPlayer({
       setAppliedSrc(targetSrc);
       return;
     }
-    if (targetSrc === appliedSrc) return;
+    if (targetSrc === appliedSrc) {
+      // Nothing to switch to (e.g. a slow step up was cancelled): stop the hidden player's download.
+      const hidden = activeSlotRef.current === "A" ? videoRefB.current : videoRefA.current;
+      const hiddenSrc = hidden?.getAttribute("src");
+      if (hidden && hidden !== videoRef.current && hiddenSrc && hiddenSrc !== appliedSrc) {
+        try {
+          hidden.pause();
+          hidden.removeAttribute("src");
+          hidden.load();
+        } catch {}
+      }
+      return;
+    }
 
     const currentKey = `${subjectId}_${se}_${ep}`;
     const isNewEp = lastEpKeyRef.current !== currentKey;
@@ -1183,8 +1233,22 @@ export default function StreamPlayer({
     standbyVid.load();
 
     let swapped = false;
-    const doSwap = () => {
+    const doSwap = (evt) => {
       if (swapped) return;
+      // Only hand over once the new player is at the current position. It may have been parked at an
+      // older spot while a slow file loaded; swapping then made playback jump back. Re-sync and let
+      // checkStandby retry. (On error, hand over anyway so the normal retry/friendly error runs.)
+      if (evt?.type !== "error") {
+        const drift = Math.abs((currentVid.currentTime || 0) - (standbyVid.currentTime || 0));
+        if (standbyVid.seeking || drift > 1) {
+          if (!standbyVid.seeking) {
+            try {
+              standbyVid.currentTime = currentVid.currentTime || 0;
+            } catch {}
+          }
+          return;
+        }
+      }
       swapped = true;
       if (preloaderTimerRef.current) clearTimeout(preloaderTimerRef.current);
 
@@ -1201,7 +1265,21 @@ export default function StreamPlayer({
       activeSlotRef.current = nextSlot;
       setActiveSlot(nextSlot);
       videoRef.current = standbyVid;
+      // The new player is already at the right position; a resume point saved when the switch was
+      // requested (possibly 30s ago) would jump playback back.
+      resumeAtRef.current = 0;
       setAppliedSrc(targetSrc);
+
+      // Stop the hidden old player downloading, so it doesn't eat the viewer's (and our server's)
+      // bandwidth. Skip if it has been reused for another switch meanwhile.
+      const oldSrc = currentVid.getAttribute("src");
+      setTimeout(() => {
+        if (currentVid === videoRef.current || currentVid.getAttribute("src") !== oldSrc) return;
+        try {
+          currentVid.removeAttribute("src");
+          currentVid.load();
+        } catch {}
+      }, 1500);
     };
 
     const onStandbyMetadata = () => {
@@ -1246,7 +1324,7 @@ export default function StreamPlayer({
       if (standbyVid.readyState >= 3) {
         if (isPlaying) standbyVid.play().catch(() => {});
         doSwap();
-        return;
+        if (swapped) return;
       }
       preloaderTimerRef.current = setTimeout(checkStandby, 1000);
     };
@@ -1261,6 +1339,124 @@ export default function StreamPlayer({
       standbyVid.removeEventListener("error", doSwap);
     };
   }, [targetSrc, qualityIndex, appliedSrc, subjectId, se, ep]);
+
+  // Auto quality controller. The sources are separate MP4 files (no built-in adaptive streaming), so
+  // measure how fast the active player buffers and move between files with the seamless swap above:
+  // drop quickly when playback stalls, climb only when the connection clearly has room.
+  const sourcesRef = useRef(sources);
+  sourcesRef.current = sources;
+  const qualityIndexRef = useRef(qualityIndex);
+  qualityIndexRef.current = qualityIndex;
+  const switchPendingRef = useRef(false);
+  switchPendingRef.current = Boolean(targetSrc && appliedSrc && targetSrc !== appliedSrc);
+  const appliedSrcRef = useRef(appliedSrc);
+  appliedSrcRef.current = appliedSrc;
+
+  useEffect(() => {
+    if (!autoQuality || !mounted || status !== "ready" || sources.length < 2) return;
+    let last = null;
+    let lastSwitchAt = Date.now();
+    let lastDownAt = 0;
+    let stallTicks = 0;
+
+    const bufferedEndAt = (v, t) => {
+      const b = v.buffered;
+      for (let i = 0; i < b.length; i += 1) {
+        if (b.start(i) <= t + 0.5 && b.end(i) >= t) return b.end(i);
+      }
+      return t;
+    };
+
+    const tick = () => {
+      const v = videoRef.current;
+      if (!v || hlsRef.current || v.seeking) {
+        last = null;
+        return;
+      }
+      const srcs = sourcesRef.current;
+      const qi = qualityIndexRef.current;
+      if (!srcs[qi]) return;
+      const dur = v.duration;
+      const now = Date.now();
+
+      // A switch is still loading. If the current player is starving meanwhile, the target is
+      // too heavy for this connection too: aim one step lower instead of waiting it out.
+      if (switchPendingRef.current) {
+        last = null;
+        const starving = !v.paused && !v.ended && v.readyState < 3;
+        stallTicks = starving ? stallTicks + 1 : 0;
+        // A step up that still isn't ready after 30s means the connection got slower: cancel it
+        // (stay on the playing quality) instead of letting it eat the line.
+        const playingIdx = srcs.findIndex((x) => proxiedMediaUrl(x.url) === appliedSrcRef.current);
+        if (
+          playingIdx >= 0 &&
+          now - lastSwitchAt > 30000 &&
+          sourceBitrate(srcs[qi], dur) > sourceBitrate(srcs[playingIdx], dur)
+        ) {
+          bandwidthRef.current = (bandwidthRef.current || 0) * 0.5;
+          lastSwitchAt = now;
+          lastDownAt = now;
+          stallTicks = 0;
+          setQualityIndex(playingIdx);
+          return;
+        }
+        if (stallTicks >= 3 && now - lastSwitchAt > 6000) {
+          const lower = stepDownIndex(srcs, qi, dur);
+          if (lower !== qi) {
+            lastSwitchAt = now;
+            lastDownAt = now;
+            stallTicks = 0;
+            setQualityIndex(lower);
+          }
+        }
+        return;
+      }
+      const t = v.currentTime || 0;
+      const bufEnd = bufferedEndAt(v, t);
+      const ahead = bufEnd - t;
+      const playing = !v.paused && !v.ended;
+      const rate = sourceBitrate(srcs[qi], dur);
+
+      // Speed sample: media seconds downloaded per second × bitrate. Only while the browser is still
+      // filling its buffer; once it is full the download pauses and says nothing about the line.
+      if (last && last.video === v && playing) {
+        const dt = (now - last.at) / 1000;
+        const grown = bufEnd - last.bufEnd;
+        if (dt >= 1.5 && grown >= 0 && last.ahead < 30 && (grown > 0 || ahead < 10)) {
+          bandwidthRef.current = blendEstimate(bandwidthRef.current, (grown / dt) * rate);
+          saveBandwidth(bandwidthRef.current);
+        }
+      }
+      last = { video: v, at: now, bufEnd, ahead };
+      if (!playing || t < 0.5) return;
+
+      stallTicks = v.readyState < 3 ? stallTicks + 1 : 0;
+      const est = bandwidthRef.current;
+      const sinceSwitch = now - lastSwitchAt;
+      let next = qi;
+
+      if ((stallTicks >= 2 || (ahead < 8 && est > 0 && est * SAFETY_DOWN < rate)) && sinceSwitch > 8000) {
+        // A stall means the estimate is too optimistic: trust only half of it.
+        const usable = stallTicks >= 2 ? est * 0.5 : est;
+        next = usable > 0 ? pickIndexForBandwidth(srcs, usable, dur) : qi;
+        if (sourceBitrate(srcs[next], dur) >= rate) next = stepDownIndex(srcs, qi, dur);
+        if (next !== qi) lastDownAt = now;
+      } else if (est > 0 && ahead >= 15 && sinceSwitch > 20000 && now - lastDownAt > 60000) {
+        const best = pickIndexForBandwidth(srcs, est, dur, AUTO_MAX_HEIGHT);
+        if (sourceBitrate(srcs[best], dur) > rate) next = best;
+      }
+
+      if (next !== qi) {
+        lastSwitchAt = now;
+        last = null;
+        stallTicks = 0;
+        setQualityIndex(next);
+      }
+    };
+
+    const id = setInterval(tick, 2000);
+    return () => clearInterval(id);
+  }, [autoQuality, mounted, status, sources]);
 
   const activeTrack = useMemo(
     () => subtitles.find((t) => t.id === activeSubId) || null,
@@ -1288,11 +1484,18 @@ export default function StreamPlayer({
     const startPlayback = () => {
       video.play().catch((err) => {
         // No user gesture yet (e.g. a link opened in a new tab): browsers only allow muted autoplay.
-        if (err?.name !== "NotAllowedError") return;
+        if (err?.name !== "NotAllowedError") {
+          if (err?.name !== "AbortError") setAwaitingStart(false);
+          return;
+        }
         video.muted = true;
-        video.play().catch(() => {});
+        video.play().catch(() => setAwaitingStart(false));
       });
     };
+    const clearAwaitingStart = () => setAwaitingStart(false);
+    setAwaitingStart(Boolean(shouldAutoplay && video.paused));
+    video.addEventListener("playing", clearAwaitingStart);
+    video.addEventListener("error", clearAwaitingStart);
 
     let resume = 0;
     if (!isNewEp) {
@@ -1546,6 +1749,8 @@ export default function StreamPlayer({
       video.removeEventListener("loadeddata", onReady);
       video.removeEventListener("loadedmetadata", onReady);
       video.removeEventListener("error", onVideoError);
+      video.removeEventListener("playing", clearAwaitingStart);
+      video.removeEventListener("error", clearAwaitingStart);
       if (video.audioTracks) {
         video.audioTracks.removeEventListener?.("addtrack", syncAudioTracks);
         video.audioTracks.removeEventListener?.("removetrack", syncAudioTracks);
@@ -1720,6 +1925,11 @@ export default function StreamPlayer({
   }, [keywordQuery, searchQuery, selectedLang, se, ep]);
 
   const onQualityChange = (e) => {
+    if (e.target.value === "auto") {
+      setAutoQuality(true);
+      return;
+    }
+    setAutoQuality(false);
     const video = videoRef.current;
     resumeAtRef.current = video?.currentTime || 0;
     setQualityIndex(Number(e.target.value));
@@ -1925,12 +2135,15 @@ export default function StreamPlayer({
               <span>Quality</span>
               <select
                 className={styles.select}
-                value={qualityIndex}
+                value={autoQuality ? "auto" : qualityIndex}
                 onChange={onQualityChange}
                 disabled={!sources.length}
                 onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
               >
+                <option value="auto">
+                  Auto{sources[qualityIndex]?.resolution ? ` (${sources[qualityIndex].resolution})` : ""}
+                </option>
                 {sources.map((s, i) => {
                   const size = formatBytes(s.size_bytes);
                   return (
@@ -2687,6 +2900,7 @@ export default function StreamPlayer({
           <MediaController
             ref={controllerRef}
             className={styles.controller}
+            data-starting={awaitingStart ? "" : undefined}
             hotkeys="nospace"
             nohotkeys={partyLocked ? "" : undefined}
             autohide="5"
@@ -2827,7 +3041,12 @@ export default function StreamPlayer({
                     <SkipBack size={20} fill="currentColor" strokeWidth={2} />
                   </button>
                 ) : null}
-                {!partyLocked && <MediaPlayButton />}
+                {!partyLocked &&
+                  (awaitingStart ? (
+                    <span className={styles.bottomStartSpinner} role="status" aria-label="Loading video" />
+                  ) : (
+                    <MediaPlayButton />
+                  ))}
                 {nextEpisode && onNextEpisode ? (
                   <button
                     type="button"
@@ -2875,7 +3094,7 @@ export default function StreamPlayer({
                   <Settings size={20} strokeWidth={2} />
                 </button>
                 {!partyLocked && <MediaPlaybackRateButton rates={[0.5, 0.75, 1, 1.25, 1.5, 2]} />}
-                <MediaFullscreenButton onClick={handleFullscreenClick} />
+                <MediaFullscreenButton />
               </MediaControlBar>
             </div>
           </MediaController>

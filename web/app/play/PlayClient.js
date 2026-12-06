@@ -253,6 +253,8 @@ export default function PlayClient({ party = null } = {}) {
   const [formatMode, setFormatMode] = useState("dash"); // "dash" | "mp4"
   const [streamMeta, setStreamMeta] = useState(null);
   const [selectedQuality, setSelectedQuality] = useState(0);
+  // Auto quality is the default: the player picks and adapts it to the viewer's connection.
+  const [autoQuality, setAutoQuality] = useState(true);
   const [activeServer, setActiveServer] = useState(initialServer);
   const [availableAudioLanguages, setAvailableAudioLanguages] = useState([]);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -820,8 +822,20 @@ export default function PlayClient({ party = null } = {}) {
         <span className={styles.settingLabel}>Quality</span>
         {streamMeta?.sources?.length > 0 ? (
           <div className={styles.streamSourcesGrid}>
+            <button
+              type="button"
+              className={`${styles.streamSourceBtn} ${autoQuality ? styles.streamSourceBtnActive : ""}`}
+              onClick={() => setAutoQuality(true)}
+              disabled={isSwitching}
+              title="Picks the best quality your connection can play smoothly"
+            >
+              <span className={styles.sourceRes}>Auto</span>
+              <span className={styles.sourceSize}>
+                {streamMeta.sources[selectedQuality]?.resolution || "Best for you"}
+              </span>
+            </button>
             {streamMeta.sources.map((s, idx) => {
-              const isSelected = selectedQuality === idx;
+              const isSelected = !autoQuality && selectedQuality === idx;
               const size = formatBytes(s.size_bytes);
               return (
                 <button
@@ -830,7 +844,10 @@ export default function PlayClient({ party = null } = {}) {
                   className={`${styles.streamSourceBtn} ${
                     isSelected ? styles.streamSourceBtnActive : ""
                   }`}
-                  onClick={() => setSelectedQuality(idx)}
+                  onClick={() => {
+                    setAutoQuality(false);
+                    setSelectedQuality(idx);
+                  }}
                   disabled={isSwitching}
                 >
                   <span className={styles.sourceRes}>{s.resolution}</span>
@@ -1223,6 +1240,8 @@ export default function PlayClient({ party = null } = {}) {
                   }}
                   qualityIndex={selectedQuality}
                   onQualityChange={(q) => setSelectedQuality(q)}
+                  autoQuality={autoQuality}
+                  onAutoQualityChange={setAutoQuality}
                   audioLanguage={selectedAudioLang}
                   onAvailableAudioLanguages={(langs) => {
                     const list = Array.isArray(langs) ? langs : [];
