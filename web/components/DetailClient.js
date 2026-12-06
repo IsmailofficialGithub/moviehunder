@@ -14,6 +14,7 @@ import {
   Sparkles,
   Info,
   MessageSquare,
+  Download,
 } from "lucide-react";
 import BtnSpinner from "./BtnSpinner";
 import TitleCard from "./TitleCard";
@@ -21,6 +22,7 @@ import LazyPoster from "./LazyPoster";
 import { useWatchlist } from "../lib/watchlist";
 import styles from "./DetailClient.module.css";
 import CreatePartyButton from "./party/CreatePartyButton";
+import SeasonDownloadSheet from "./SeasonDownloadSheet";
 
 function defaultEpisode(seasons) {
   if (!seasons || !seasons.length) return { se: "0", ep: "0" };
@@ -109,6 +111,7 @@ export default function DetailClient({ slug, detail, episodes }) {
   const [selectedEp, setSelectedEp] = useState(defaults.ep);
   const [activeTab, setActiveTab] = useState(isSeries ? "episodes" : "overview");
   const [episodesExpanded, setEpisodesExpanded] = useState(false);
+  const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
   const [relatedExpanded, setRelatedExpanded] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [watchProgress, setWatchProgress] = useState({});
@@ -568,10 +571,32 @@ export default function DetailClient({ slug, detail, episodes }) {
                 <ChevronDown size={14} className={styles.seasonChevron} />
               </div>
             </div>
-            <div className={styles.seasonCounter}>
-              Showing {visibleEpisodes.length} of {episodeList.length} Episodes
+            <div className={styles.seasonActions}>
+              <div className={styles.seasonCounter}>
+                Showing {visibleEpisodes.length} of {episodeList.length} Episodes
+              </div>
+              <button
+                type="button"
+                className={styles.seasonDownloadBtn}
+                onClick={() => setSeasonDownloadOpen(true)}
+                disabled={!episodeList.length}
+                aria-haspopup="dialog"
+              >
+                <Download size={15} />
+                <span>Download season</span>
+              </button>
             </div>
           </div>
+
+          <SeasonDownloadSheet
+            open={seasonDownloadOpen}
+            onClose={() => setSeasonDownloadOpen(false)}
+            title={meta.title || slug}
+            season={activeSeason?.season ?? selectedSe}
+            episodes={episodeList}
+            subjectId={subjectId}
+            detailPath={slug}
+          />
 
           <div className={styles.episodeList}>
             {visibleEpisodes.map((ep, idx) => {

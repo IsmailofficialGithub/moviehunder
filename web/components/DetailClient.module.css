@@ -398,6 +398,53 @@
   color: var(--secondary);
 }
 
+.seasonActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.seasonDownloadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
+  border: 1px solid var(--accent-border, rgba(189, 132, 219, 0.45));
+  color: #f1e4f8;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.seasonDownloadBtn:hover:not(:disabled) {
+  background: rgba(189, 132, 219, 0.24);
+  border-color: var(--accent-light, #bd84db);
+  color: #fff;
+}
+
+.seasonDownloadBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.seasonDownloadBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .seasonActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 .seasonCounter {
   font-size: 12px;
   font-weight: 600;

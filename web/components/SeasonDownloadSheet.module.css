@@ -1,0 +1,198 @@
+.sheet {
+  max-width: 520px;
+  max-height: min(760px, calc(100dvh - 32px));
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line, #2e2e36);
+}
+
+.qualityRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qualityPill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line, #2e2e36);
+  background: var(--panel, #1a1a1f);
+  color: #e4e4e7;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.qualityPill:hover:not(:disabled) {
+  border-color: #454554;
+  background: var(--panel-soft, #222228);
+}
+
+.qualityPill:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.qualityPill:focus-visible,
+.allBtn:focus-visible,
+.stopBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.qualityPillActive {
+  border-color: var(--accent-light, #bd84db);
+  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
+  color: #fff;
+}
+
+.qualityLabel {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.qualityHint {
+  font-size: 0.7rem;
+  color: var(--muted, #9a9aa3);
+  white-space: nowrap;
+}
+
+.allRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.allBtn,
+.stopBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 0;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.allBtn {
+  background: #fff;
+  color: #050505;
+}
+
+.allBtn:hover:not(:disabled) {
+  background: #e6e6e6;
+}
+
+.allBtn:active:not(:disabled),
+.stopBtn:active {
+  transform: scale(0.99);
+}
+
+.allBtn:disabled {
+  cursor: default;
+  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
+  color: var(--accent-light, #bd84db);
+  box-shadow: inset 0 0 0 1px var(--accent-border, rgba(189, 132, 219, 0.45));
+}
+
+.stopBtn {
+  background: var(--panel-soft, #222228);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #454554;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progressBar {
+  flex: 1;
+  height: 6px;
+  border-radius: 9999px;
+  background: #24242c;
+  overflow: hidden;
+}
+
+.progressBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-light, #bd84db);
+  transition: width 0.3s ease;
+}
+
+.progressText {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted, #9a9aa3);
+  white-space: nowrap;
+}
+
+.epRow {
+  padding: 10px 12px;
+}
+
+.epNum {
+  min-width: 48px;
+}
+
+.epAction {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.epAction:disabled {
+  cursor: wait;
+  opacity: 0.85;
+}
+
+.failed {
+  color: #f87171;
+}
+
+@media (max-width: 600px) {
+  .sheet {
+    max-width: none;
+    max-height: 92dvh;
+  }
+
+  .controls {
+    padding: 12px;
+  }
+
+  .qualityRow {
+    gap: 6px;
+  }
+
+  .qualityPill {
+    padding: 8px 4px;
+  }
+
+  .epNum {
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .qualityHint {
+    display: none;
+  }
+}
