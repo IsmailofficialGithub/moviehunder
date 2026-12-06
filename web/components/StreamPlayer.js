@@ -24,6 +24,16 @@ import {
   resolveStreams,
 } from "../lib/stream";
 import {
+  AUTO_MAX_HEIGHT,
+  SAFETY_DOWN,
+  blendEstimate,
+  initialBandwidth,
+  pickIndexForBandwidth,
+  saveBandwidth,
+  sourceBitrate,
+  stepDownIndex,
+} from "../lib/autoQuality";
+import {
   applySyncToTrack,
   cleanSearchTitle,
   cueAtTime,
@@ -209,6 +219,8 @@ export default function StreamPlayer({
   onStreamMeta = null,
   qualityIndex: externalQualityIndex = null,
   onQualityChange: externalOnQualityChange = null,
+  autoQuality: externalAutoQuality = null,
+  onAutoQualityChange: externalOnAutoQualityChange = null,
   audioLanguage = "Original",
   onAvailableAudioLanguages = null,
   server = "1",
@@ -247,6 +259,16 @@ export default function StreamPlayer({
       externalOnQualityChange(idx);
     }
   };
+  // Auto quality (default): pick and adapt the quality to the viewer's connection speed.
+  const [internalAutoQuality, setInternalAutoQuality] = useState(true);
+  const autoQuality = externalAutoQuality !== null ? Boolean(externalAutoQuality) : internalAutoQuality;
+  const setAutoQuality = (on) => {
+    setInternalAutoQuality(on);
+    if (typeof externalOnAutoQualityChange === "function") externalOnAutoQualityChange(on);
+  };
+  const bandwidthRef = useRef(null);
+  const autoQualityRef = useRef(autoQuality);
+  autoQualityRef.current = autoQuality;
   const [status, setStatusInternal] = useState("idle");
   const setStatus = (st) => {
     setStatusInternal(st);
@@ -1033,7 +1055,16 @@ export default function StreamPlayer({
         throw new Error("No playable streams returned");
       }
       setSources(result.sources);
-      setQualityIndex(pickDefaultIndex(result.sources));
+      if (autoQualityRef.current) {
+        if (!(bandwidthRef.current > 0)) bandwidthRef.current = initialBandwidth();
+        setQualityIndex(
+          bandwidthRef.current > 0
+            ? pickIndexForBandwidth(result.sources, bandwidthRef.current, 0)
+            : pickDefaultIndex(result.sources)
+        );
+      } else {
+        setQualityIndex(pickDefaultIndex(result.sources));
+      }
       setStatus("ready");
       if (typeof onStreamMeta === "function") {
         onStreamMeta({ host: result.host, sources: result.sources, via: result.via });
@@ -1183,8 +1214,22 @@ export default function StreamPlayer({
     standbyVid.load();
 
     let swapped = false;
-    const doSwap = () => {
+    const doSwap = (evt) => {
       if (swapped) return;
+      // Only hand over once the new player is at the current position. It may have been parked at an
+      // older spot while a slow file loaded; swapping then made playback jump back. Re-sync and let
+      // checkStandby retry. (On error, hand over anyway so the normal retry/friendly error runs.)
+      if (evt?.type !== "error") {
+        const drift = Math.abs((currentVid.currentTime || 0) - (standbyVid.currentTime || 0));
+        if (standbyVid.seeking || drift > 1) {
+          if (!standbyVid.seeking) {
+            try {
+              standbyVid.currentTime = currentVid.currentTime || 0;
+            } catch {}
+          }
+          return;
+        }
+      }
       swapped = true;
       if (preloaderTimerRef.current) clearTimeout(preloaderTimerRef.current);
 
@@ -1201,7 +1246,21 @@ export default function StreamPlayer({
       activeSlotRef.current = nextSlot;
       setActiveSlot(nextSlot);
       videoRef.current = standbyVid;
+      // The new player is already at the right position; a resume point saved when the switch was
+      // requested (possibly 30s ago) would jump playback back.
+      resumeAtRef.current = 0;
       setAppliedSrc(targetSrc);
+
+      // Stop the hidden old player downloading, so it doesn't eat the viewer's (and our server's)
+      // bandwidth. Skip if it has been reused for another switch meanwhile.
+      const oldSrc = currentVid.getAttribute("src");
+      setTimeout(() => {
+        if (currentVid === videoRef.current || currentVid.getAttribute("src") !== oldSrc) return;
+        try {
+          currentVid.removeAttribute("src");
+          currentVid.load();
+        } catch {}
+      }, 1500);
     };
 
     const onStandbyMetadata = () => {
@@ -1246,7 +1305,7 @@ export default function StreamPlayer({
       if (standbyVid.readyState >= 3) {
         if (isPlaying) standbyVid.play().catch(() => {});
         doSwap();
-        return;
+        if (swapped) return;
       }
       preloaderTimerRef.current = setTimeout(checkStandby, 1000);
     };
@@ -1261,6 +1320,87 @@ export default function StreamPlayer({
       standbyVid.removeEventListener("error", doSwap);
     };
   }, [targetSrc, qualityIndex, appliedSrc, subjectId, se, ep]);
+
+  // Auto quality controller. The sources are separate MP4 files (no built-in adaptive streaming), so
+  // measure how fast the active player buffers and move between files with the seamless swap above:
+  // drop quickly when playback stalls, climb only when the connection clearly has room.
+  const sourcesRef = useRef(sources);
+  sourcesRef.current = sources;
+  const qualityIndexRef = useRef(qualityIndex);
+  qualityIndexRef.current = qualityIndex;
+  const switchPendingRef = useRef(false);
+  switchPendingRef.current = Boolean(targetSrc && appliedSrc && targetSrc !== appliedSrc);
+
+  useEffect(() => {
+    if (!autoQuality || !mounted || status !== "ready" || sources.length < 2) return;
+    let last = null;
+    let lastSwitchAt = Date.now();
+    let lastDownAt = 0;
+    let stallTicks = 0;
+
+    const bufferedEndAt = (v, t) => {
+      const b = v.buffered;
+      for (let i = 0; i < b.length; i += 1) {
+        if (b.start(i) <= t + 0.5 && b.end(i) >= t) return b.end(i);
+      }
+      return t;
+    };
+
+    const tick = () => {
+      const v = videoRef.current;
+      if (!v || hlsRef.current || switchPendingRef.current || v.seeking) {
+        last = null;
+        return;
+      }
+      const srcs = sourcesRef.current;
+      const qi = qualityIndexRef.current;
+      if (!srcs[qi]) return;
+      const dur = v.duration;
+      const now = Date.now();
+      const t = v.currentTime || 0;
+      const bufEnd = bufferedEndAt(v, t);
+      const ahead = bufEnd - t;
+      const playing = !v.paused && !v.ended;
+      const rate = sourceBitrate(srcs[qi], dur);
+
+      // Speed sample: media seconds downloaded per second × bitrate. Only while the browser is still
+      // filling its buffer; once it is full the download pauses and says nothing about the line.
+      if (last && last.video === v && playing) {
+        const dt = (now - last.at) / 1000;
+        const grown = bufEnd - last.bufEnd;
+        if (dt >= 1.5 && grown >= 0 && last.ahead < 30 && (grown > 0 || ahead < 10)) {
+          bandwidthRef.current = blendEstimate(bandwidthRef.current, (grown / dt) * rate);
+          saveBandwidth(bandwidthRef.current);
+        }
+      }
+      last = { video: v, at: now, bufEnd, ahead };
+      if (!playing || t < 0.5) return;
+
+      stallTicks = v.readyState < 3 ? stallTicks + 1 : 0;
+      const est = bandwidthRef.current;
+      const sinceSwitch = now - lastSwitchAt;
+      let next = qi;
+
+      if ((stallTicks >= 2 || (ahead < 8 && est > 0 && est * SAFETY_DOWN < rate)) && sinceSwitch > 8000) {
+        next = est > 0 ? pickIndexForBandwidth(srcs, est, dur) : qi;
+        if (sourceBitrate(srcs[next], dur) >= rate) next = stepDownIndex(srcs, qi, dur);
+        if (next !== qi) lastDownAt = now;
+      } else if (est > 0 && ahead >= 15 && sinceSwitch > 20000 && now - lastDownAt > 60000) {
+        const best = pickIndexForBandwidth(srcs, est, dur, AUTO_MAX_HEIGHT);
+        if (sourceBitrate(srcs[best], dur) > rate) next = best;
+      }
+
+      if (next !== qi) {
+        lastSwitchAt = now;
+        last = null;
+        stallTicks = 0;
+        setQualityIndex(next);
+      }
+    };
+
+    const id = setInterval(tick, 2000);
+    return () => clearInterval(id);
+  }, [autoQuality, mounted, status, sources]);
 
   const activeTrack = useMemo(
     () => subtitles.find((t) => t.id === activeSubId) || null,
@@ -1720,6 +1860,11 @@ export default function StreamPlayer({
   }, [keywordQuery, searchQuery, selectedLang, se, ep]);
 
   const onQualityChange = (e) => {
+    if (e.target.value === "auto") {
+      setAutoQuality(true);
+      return;
+    }
+    setAutoQuality(false);
     const video = videoRef.current;
     resumeAtRef.current = video?.currentTime || 0;
     setQualityIndex(Number(e.target.value));
@@ -1925,12 +2070,15 @@ export default function StreamPlayer({
               <span>Quality</span>
               <select
                 className={styles.select}
-                value={qualityIndex}
+                value={autoQuality ? "auto" : qualityIndex}
                 onChange={onQualityChange}
                 disabled={!sources.length}
                 onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
               >
+                <option value="auto">
+                  Auto{sources[qualityIndex]?.resolution ? ` (${sources[qualityIndex].resolution})` : ""}
+                </option>
                 {sources.map((s, i) => {
                   const size = formatBytes(s.size_bytes);
                   return (
