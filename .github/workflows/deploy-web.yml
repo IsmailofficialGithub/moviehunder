@@ -1,0 +1,46 @@
+name: Deploy Website
+
+# offstream.co runs on our own server (Next.js under PM2, behind nginx + Cloudflare).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web/**'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: moviehunter-web-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & deploy on server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' < web/scripts/deploy-web.sh
+
+      - name: Check offstream.co
+        run: |
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://offstream.co/ || true)
+            echo "offstream.co -> $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 6
+          done
+          exit 1
