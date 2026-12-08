@@ -959,7 +959,7 @@ async function handleSearchSuggest(params) {
       {
         method: "POST",
         headers: {
-          ...cfg().apiHeaders(),
+          ...searchHeaders(),
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ keyword: q, perPage: 10 }),
@@ -1040,11 +1040,18 @@ async function getH5GuestToken(force = false) {
   return token;
 }
 
+// The upstream hides new releases (e.g. The Odyssey 2026) from searches sent with the main site's
+// origin; the mirror's origin gets the full catalog.
+function searchHeaders() {
+  const m = cfg().MIRROR_URL;
+  return { ...cfg().apiHeaders(), Origin: m, Referer: `${m}/` };
+}
+
 async function searchMoviesH5(q, retry = true) {
   const resp = await fetch(`${cfg().H5_API}${cfg().H5_BFF_PATH}/subject/search`, {
     method: "POST",
     headers: {
-      ...cfg().apiHeaders(),
+      ...searchHeaders(),
       "Content-Type": "application/json",
       Authorization: `Bearer ${await getH5GuestToken(!retry)}`,
     },
