@@ -3,6 +3,8 @@
 // Highest quality Auto will pick. Every byte goes through our server, so 2160p (≈7+ Mbit/s per
 // viewer) stays a manual choice. Raise to Infinity to allow it.
 export const AUTO_MAX_HEIGHT = 1080;
+// First pick when playback starts: a smaller file starts faster, and auto quality moves up seamlessly after.
+export const START_MAX_HEIGHT = 720;
 
 // Use only this share of the measured speed, so small dips don't cause buffering.
 export const SAFETY = 0.75;

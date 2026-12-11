@@ -25,6 +25,7 @@ import {
 } from "../lib/stream";
 import {
   AUTO_MAX_HEIGHT,
+  START_MAX_HEIGHT,
   SAFETY_DOWN,
   blendEstimate,
   initialBandwidth,
@@ -1066,7 +1067,7 @@ export default function StreamPlayer({
         if (!(bandwidthRef.current > 0)) bandwidthRef.current = initialBandwidth();
         setQualityIndex(
           bandwidthRef.current > 0
-            ? pickIndexForBandwidth(result.sources, bandwidthRef.current, 0)
+            ? pickIndexForBandwidth(result.sources, bandwidthRef.current, 0, START_MAX_HEIGHT)
             : pickDefaultIndex(result.sources)
         );
       } else {

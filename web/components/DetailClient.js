@@ -23,6 +23,7 @@ import { useWatchlist } from "../lib/watchlist";
 import styles from "./DetailClient.module.css";
 import CreatePartyButton from "./party/CreatePartyButton";
 import SeasonDownloadSheet from "./SeasonDownloadSheet";
+import { resolveStreams } from "../lib/stream";
 
 function defaultEpisode(seasons) {
   if (!seasons || !seasons.length) return { se: "0", ep: "0" };
@@ -110,6 +111,26 @@ export default function DetailClient({ slug, detail, episodes }) {
   const [selectedSe, setSelectedSe] = useState(defaults.se);
   const [selectedEp, setSelectedEp] = useState(defaults.ep);
   const [activeTab, setActiveTab] = useState(isSeries ? "episodes" : "overview");
+
+  // Ask for the video link in the background while the user reads this page. The API caches it, so
+  // after "Play" the player gets the link at once (a cold link lookup takes about 2 s).
+  useEffect(() => {
+    if (!subjectId || !slug) return;
+    const lang = searchParams?.get("lang") || (/\[\s*hindi\s*\]/i.test(meta.title || "") ? "Hindi" : "");
+    const timer = setTimeout(() => {
+      resolveStreams({
+        subjectId: String(subjectId),
+        detailPath: slug,
+        se: selectedSe,
+        ep: selectedEp,
+        // Same server/lang choice as goPlay below, so the player asks for the same link.
+        server: searchParams?.get("server") || (/hindi/i.test(lang) ? "2" : "1"),
+        title: meta.title || slug,
+        lang,
+      }).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [subjectId, slug, selectedSe, selectedEp, meta.title, searchParams]);
   const [episodesExpanded, setEpisodesExpanded] = useState(false);
   const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
   const [relatedExpanded, setRelatedExpanded] = useState(false);

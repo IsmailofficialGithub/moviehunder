@@ -40,7 +40,8 @@ export async function resolveStreams({ subjectId, detailPath, se = 0, ep = 0, se
         const bffData = await res.json();
         if (Array.isArray(bffData.sources) && bffData.sources.length > 0) {
           return {
-            sources: bffData.sources,
+            // Play the nginx /p/ link directly: it skips the /api/media redirect hop before the first byte.
+            sources: bffData.sources.map((s) => (s?.direct_url ? { ...s, url: s.direct_url } : s)),
             host: bffData.host || (server === "2" ? "Server 2" : "Server 1"),
             via: bffData.via || "bff",
           };
