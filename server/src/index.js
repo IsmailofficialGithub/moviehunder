@@ -1047,7 +1047,11 @@ function searchHeaders() {
   return { ...cfg().apiHeaders(), Origin: m, Referer: `${m}/` };
 }
 
-async function searchMoviesH5(q, retry = true) {
+async function searchMoviesH5(q) {
+  return (await searchH5Raw(q)).map(mapSubject).filter(Boolean);
+}
+
+async function searchH5Raw(q, retry = true) {
   const resp = await fetch(`${cfg().H5_API}${cfg().H5_BFF_PATH}/subject/search`, {
     method: "POST",
     headers: {
@@ -1059,10 +1063,23 @@ async function searchMoviesH5(q, retry = true) {
   });
   const body = await resp.json();
   if (body?.code !== 0) {
-    if (retry) return searchMoviesH5(q, false); // token expired → fetch a fresh one once
+    if (retry) return searchH5Raw(q, false); // token expired → fetch a fresh one once
     throw new Error(body?.message || `H5 search returned ${resp.status}`);
   }
-  return (body.data?.items || []).map(mapSubject).filter(Boolean);
+  return body.data?.items || [];
+}
+
+// Detail pages often leave out the trailer (most "[Hindi]" dubs). Search results carry it, so use this
+// title's trailer from search, or else the trailer of the version with the same base title (e.g. English).
+async function findTrailerUrl(slug, title) {
+  const key = baseTitleKey(title);
+  if (!key) return null;
+  const items = await searchH5Raw(key);
+  const url = (i) => i?.trailer?.videoAddress?.url || null;
+  const hit =
+    items.find((i) => i?.detailPath === slug && url(i)) ||
+    items.find((i) => baseTitleKey(i?.title) === key && url(i));
+  return hit ? url(hit) : null;
 }
 
 async function searchMoviesPages(q) {
@@ -1450,7 +1467,9 @@ async function handleDetail(slug) {
           ? movieDict.cover.url
           : null,
       badge: movieDict.corner,
-      trailer_url: movieDict.trailer?.videoAddress?.url || null,
+      trailer_url:
+        movieDict.trailer?.videoAddress?.url ||
+        (await findTrailerUrl(slug, movieDict.title).catch(() => null)),
       dubs: movieDict.dubs || [],
       top_cast: topCast,
       related,
