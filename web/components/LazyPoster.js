@@ -4,6 +4,19 @@ import { useState } from "react";
 import Image from "next/image";
 import styles from "./LazyPoster.module.css";
 
+// The CDN serves full-size posters (up to 2000x3000). Decoding hundreds of them made the home page
+// scroll lag, so ask the CDN (Aliyun OSS) for a small WebP copy instead.
+export function resizedPoster(src, width) {
+  try {
+    const u = new URL(src);
+    if (!u.hostname.endsWith("aoneroom.com") || u.search) return src;
+    u.search = `?x-oss-process=image/resize,w_${width}/format,webp`;
+    return u.toString();
+  } catch {
+    return src;
+  }
+}
+
 // Native Next.js image optimization with automatic WebP/AVIF generation and CDN caching.
 // Falls back gracefully to native img tag if remote proxy fails.
 export default function LazyPoster({
@@ -14,6 +27,7 @@ export default function LazyPoster({
   className,
   priority = false,
   sizes = "(max-width: 640px) 140px, 200px",
+  resizeWidth = 400,
 }) {
   const [loaded, setLoaded] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
@@ -23,6 +37,7 @@ export default function LazyPoster({
   }
 
   const hasExplicitDimensions = Boolean(width && height);
+  const smallSrc = resizedPoster(src, resizeWidth);
 
   return (
     <div
@@ -35,7 +50,7 @@ export default function LazyPoster({
       {!useFallback ? (
         hasExplicitDimensions ? (
           <Image
-            src={src}
+            src={smallSrc}
             alt={alt}
             width={Number(width)}
             height={Number(height)}
@@ -48,7 +63,7 @@ export default function LazyPoster({
           />
         ) : (
           <Image
-            src={src}
+            src={smallSrc}
             alt={alt}
             fill
             sizes={sizes}
