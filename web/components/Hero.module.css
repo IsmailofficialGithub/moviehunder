@@ -367,7 +367,11 @@
 
 /* ── Billboard layout (one of the rotating hero looks) ───────────────── */
 .billboard {
-  height: min(600px, 68vh, calc((100vw - 2 * var(--page-pad)) * 9 / 16));
+  /* Fill the screen below the header. */
+  height: calc(100vh - var(--header-h) - 40px);
+  height: calc(100dvh - var(--header-h) - 40px);
+  min-height: 420px;
+  max-height: none;
 }
 
 .billboard .image {
@@ -544,7 +548,9 @@
 
 @media (max-width: 640px) {
   .billboard {
-    height: min(400px, 56vh);
+    /* Phone header + nav pills take about 125px. */
+    height: calc(100dvh - 140px);
+    min-height: 360px;
   }
   .billboardShade {
     background: linear-gradient(0deg, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.5) 45%, rgba(8, 8, 10, 0) 75%);
