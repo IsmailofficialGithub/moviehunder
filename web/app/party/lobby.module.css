@@ -31,6 +31,7 @@
 }
 .heroText {
   position: relative;
+  min-width: 0;
   padding: 40px;
   display: flex;
   flex-direction: column;
@@ -507,7 +508,8 @@
 }
 @media (max-width: 860px) {
   .hero {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr can't shrink below its content, and Safari sizes the room-ID input wide. */
+    grid-template-columns: minmax(0, 1fr);
   }
   .heroArt {
     display: none;
