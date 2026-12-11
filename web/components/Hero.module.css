@@ -581,3 +581,54 @@
     bottom: auto;
   }
 }
+
+/* Trailer: fades in over the banner image once it actually plays. */
+.trailer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+
+.trailerOn {
+  opacity: 1;
+}
+
+.muteBtn {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(20, 20, 24, 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.muteBtn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.muteBtn:hover {
+  background: rgba(20, 20, 24, 0.8);
+}
+
+@media (max-width: 640px) {
+  .muteBtn {
+    top: auto;
+    bottom: 150px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+  }
+}

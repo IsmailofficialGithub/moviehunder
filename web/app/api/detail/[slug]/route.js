@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getApiBase, apiClientHeaders } from "../../../../lib/config";
+import { getApiBase, apiClientHeaders, mediaTicketUrl } from "../../../../lib/config";
+import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ export async function GET(request, { params }) {
         });
         if (res.ok) {
           const data = await res.json();
+          // Trailers go through the media proxy like full videos, so the CDN address stays server-side.
+          const trailer = data?.metadata?.trailer_url;
+          if (trailer) data.metadata.trailer_url = mediaTicketUrl(createPlaybackTicket(trailer));
           return NextResponse.json(data);
         }
       } catch (err) {
