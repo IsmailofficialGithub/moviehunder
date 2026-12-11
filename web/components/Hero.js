@@ -19,28 +19,24 @@ export function heroLayout(now = Date.now()) {
 // Banner items carry no genre/year/episodes, so the billboard reads them from the (server-cached) detail API.
 const metaCache = new Map();
 function useSlideMeta(slug, enabled) {
-  const [meta, setMeta] = useState(() => metaCache.get(slug) || null);
+  // Keep the slug with its meta, so a new slide never shows the previous slide's trailer for a frame.
+  const [state, setState] = useState(() => ({ slug, meta: metaCache.get(slug) || null }));
   useEffect(() => {
-    if (!enabled || !slug) return;
-    if (metaCache.has(slug)) {
-      setMeta(metaCache.get(slug));
-      return;
-    }
-    setMeta(null);
+    if (!enabled || !slug || metaCache.has(slug)) return;
     let alive = true;
     fetch(`/api/detail/${encodeURIComponent(slug)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const m = d?.metadata || null;
         if (m) metaCache.set(slug, m);
-        if (alive) setMeta(m);
+        if (alive) setState({ slug, meta: m });
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, [slug, enabled]);
-  return meta;
+  return metaCache.get(slug) || (state.slug === slug ? state.meta : null);
 }
 
 function billboardInfo(item, meta) {
