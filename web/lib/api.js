@@ -54,6 +54,7 @@ export async function getDetail(slug) {
   const data = await api(`/api/detail/${encodeURIComponent(slug)}`);
   // The raw trailer address must not reach the browser; the home hero gets it signed via /api/detail.
   if (data?.metadata) delete data.metadata.trailer_url;
+  if (data) delete data.streams; // raw CDN links (trailer clips); the website never uses them
   return data;
 }
 

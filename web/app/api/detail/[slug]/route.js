@@ -31,6 +31,7 @@ export async function GET(request, { params }) {
           // Trailers go through the media proxy like full videos, so the CDN address stays server-side.
           const trailer = data?.metadata?.trailer_url;
           if (trailer) data.metadata.trailer_url = mediaTicketUrl(createPlaybackTicket(trailer));
+          delete data.streams; // raw CDN links; the website never uses them
           return NextResponse.json(data);
         }
       } catch (err) {
