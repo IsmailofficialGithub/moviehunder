@@ -82,9 +82,11 @@ export default function Hero({ items = [] }) {
     [slides.length]
   );
 
+  // While a trailer plays, the slide stays until the trailer ends.
+  const trailerPlayingRef = useRef(false);
   const resetTimer = useCallback(() => {
     clearInterval(timerRef.current);
-    if (slides.length < 2) return;
+    if (slides.length < 2 || trailerPlayingRef.current) return;
     timerRef.current = setInterval(() => {
       setIndex((i) => (i + 1) % slides.length);
     }, AUTO_MS);
@@ -97,7 +99,36 @@ export default function Hero({ items = [] }) {
 
   useEffect(() => {
     setImgError(false);
+    setTrailerOn(false);
+    trailerPlayingRef.current = false;
   }, [index]);
+
+  const [muted, setMuted] = useState(true);
+  const [trailerOn, setTrailerOn] = useState(false);
+  const [trailerOk, setTrailerOk] = useState(false);
+  const sectionRef = useRef(null);
+  const videoRef = useRef(null);
+
+  // Skip trailers for data-saver and reduced-motion users.
+  useEffect(() => {
+    const saveData = navigator.connection?.saveData;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setTrailerOk(!saveData && !reduce);
+  }, []);
+
+  // Pause the trailer when the hero is off screen, so it costs nothing while the user scrolls the rows.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      const v = videoRef.current;
+      if (!v) return;
+      if (e.isIntersecting && e.intersectionRatio > 0.35) v.play().catch(() => {});
+      else v.pause();
+    }, { threshold: [0, 0.35, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const layout = heroLayout();
   const billboard = layout === "billboard";
@@ -107,9 +138,11 @@ export default function Hero({ items = [] }) {
   if (!slides.length) return null;
 
   const info = billboard ? billboardInfo(item, meta) : null;
+  const trailerSrc = billboard && trailerOk ? meta?.trailer_url || null : null;
 
   return (
     <section
+      ref={sectionRef}
       className={`${styles.hero} ${billboard ? styles.billboard : ""}`}
       data-layout={layout}
       onMouseEnter={() => clearInterval(timerRef.current)}
@@ -161,6 +194,52 @@ export default function Hero({ items = [] }) {
       ) : (
         <div className={styles.imageFallback} />
       )}
+      {trailerSrc ? (
+        <video
+          key={trailerSrc}
+          ref={videoRef}
+          className={`${styles.trailer} ${trailerOn ? styles.trailerOn : ""}`}
+          src={trailerSrc}
+          autoPlay
+          muted={muted}
+          playsInline
+          preload="auto"
+          aria-hidden
+          onPlaying={() => {
+            setTrailerOn(true);
+            trailerPlayingRef.current = true;
+            clearInterval(timerRef.current);
+          }}
+          onEnded={() => {
+            trailerPlayingRef.current = false;
+            setTrailerOn(false);
+            if (slides.length > 1) go(index + 1);
+            resetTimer();
+          }}
+          onError={() => {
+            trailerPlayingRef.current = false;
+            setTrailerOn(false);
+            resetTimer();
+          }}
+        />
+      ) : null}
+      {trailerSrc && trailerOn ? (
+        <button
+          type="button"
+          className={styles.muteBtn}
+          aria-label={muted ? "Unmute trailer" : "Mute trailer"}
+          onClick={() => setMuted((m) => !m)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+            {muted ? (
+              <path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            ) : (
+              <path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            )}
+          </svg>
+        </button>
+      ) : null}
       {billboard ? (
         <>
           <div className={styles.billboardShade} aria-hidden />

@@ -1450,6 +1450,7 @@ async function handleDetail(slug) {
           ? movieDict.cover.url
           : null,
       badge: movieDict.corner,
+      trailer_url: movieDict.trailer?.videoAddress?.url || null,
       dubs: movieDict.dubs || [],
       top_cast: topCast,
       related,

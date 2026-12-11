@@ -50,8 +50,11 @@ export function searchSuggest(q, { signal } = {}) {
   return api(`/search/suggest?q=${encodeURIComponent(q)}`, { signal });
 }
 
-export function getDetail(slug) {
-  return api(`/api/detail/${encodeURIComponent(slug)}`);
+export async function getDetail(slug) {
+  const data = await api(`/api/detail/${encodeURIComponent(slug)}`);
+  // The raw trailer address must not reach the browser; the home hero gets it signed via /api/detail.
+  if (data?.metadata) delete data.metadata.trailer_url;
+  return data;
 }
 
 export function getEpisodes(slug) {
