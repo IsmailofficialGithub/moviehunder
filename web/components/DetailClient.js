@@ -112,6 +112,11 @@ export default function DetailClient({ slug, detail, episodes }) {
   const [selectedEp, setSelectedEp] = useState(defaults.ep);
   const [activeTab, setActiveTab] = useState(isSeries ? "episodes" : "overview");
 
+  // Load the player page code now, so "Play" does not wait for it.
+  useEffect(() => {
+    router.prefetch("/play");
+  }, [router]);
+
   // Ask for the video link in the background while the user reads this page. The API caches it, so
   // after "Play" the player gets the link at once (a cold link lookup takes about 2 s).
   useEffect(() => {
