@@ -8,6 +8,65 @@ import styles from "./Hero.module.css";
 const MAX_SLIDES = 6;
 const AUTO_MS = 5500;
 
+// The home hero changes its look every few days. Every visitor gets the same layout in the same period.
+const LAYOUTS = ["classic", "billboard"];
+const PERIOD_DAYS = 4;
+export function heroLayout(now = Date.now()) {
+  const period = Math.floor(now / 86400000 / PERIOD_DAYS);
+  return LAYOUTS[period % LAYOUTS.length];
+}
+
+// Banner items carry no genre/year/episodes, so the billboard reads them from the (server-cached) detail API.
+const metaCache = new Map();
+function useSlideMeta(slug, enabled) {
+  const [meta, setMeta] = useState(() => metaCache.get(slug) || null);
+  useEffect(() => {
+    if (!enabled || !slug) return;
+    if (metaCache.has(slug)) {
+      setMeta(metaCache.get(slug));
+      return;
+    }
+    setMeta(null);
+    let alive = true;
+    fetch(`/api/detail/${encodeURIComponent(slug)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const m = d?.metadata || null;
+        if (m) metaCache.set(slug, m);
+        if (alive) setMeta(m);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [slug, enabled]);
+  return meta;
+}
+
+function billboardInfo(item, meta) {
+  const seasons = Array.isArray(meta?.seasons) ? meta.seasons.filter((x) => x?.se > 0) : [];
+  const isSeries = seasons.length > 0;
+  const episodes = seasons.reduce((n, x) => n + (Number(x.maxEp) || 0), 0);
+  const genre = String(meta?.genre || "").split(",")[0].trim();
+  const year = String(meta?.release_date || item.year || "").slice(0, 4);
+  const facts = [
+    meta ? (isSeries ? "Series" : "Movie") : null,
+    genre || null,
+    year || null,
+    isSeries && episodes ? `${episodes} Episode${episodes === 1 ? "" : "s"}` : null,
+  ].filter(Boolean);
+
+  const q = new URLSearchParams({
+    subjectId: String(item.subject_id || meta?.id || item.slug),
+    detail_path: item.slug,
+    se: String(isSeries ? seasons[0].se : 0),
+    ep: String(isSeries ? 1 : 0),
+    title: meta?.title || item.name,
+  });
+  if (meta?.poster) q.set("poster", meta.poster);
+  return { facts, description: meta?.description || "", playHref: `/play?${q.toString()}` };
+}
+
 export default function Hero({ items = [] }) {
   const slides = (items || []).filter((m) => m?.slug && m?.name).slice(0, MAX_SLIDES);
   const [index, setIndex] = useState(0);
@@ -40,13 +99,19 @@ export default function Hero({ items = [] }) {
     setImgError(false);
   }, [index]);
 
+  const layout = heroLayout();
+  const billboard = layout === "billboard";
+  const item = slides[index];
+  const meta = useSlideMeta(item?.slug, billboard);
+
   if (!slides.length) return null;
 
-  const item = slides[index];
+  const info = billboard ? billboardInfo(item, meta) : null;
 
   return (
     <section
-      className={styles.hero}
+      className={`${styles.hero} ${billboard ? styles.billboard : ""}`}
+      data-layout={layout}
       onMouseEnter={() => clearInterval(timerRef.current)}
       onMouseLeave={resetTimer}
       onTouchStart={(e) => {
@@ -96,6 +161,46 @@ export default function Hero({ items = [] }) {
       ) : (
         <div className={styles.imageFallback} />
       )}
+      {billboard ? (
+        <>
+          <div className={styles.billboardShade} aria-hidden />
+          <div className={styles.billboardCopy} key={`copy-${item.slug}`}>
+            <h2 className={styles.billboardTitle}>{item.name}</h2>
+            {info.facts.length ? (
+              <p className={styles.billboardFacts}>
+                {info.facts.map((f, i) => (
+                  <span key={f}>
+                    {i ? <span className={styles.factDot} aria-hidden>•</span> : null}
+                    {f}
+                  </span>
+                ))}
+              </p>
+            ) : null}
+            {info.description ? <p className={styles.billboardDesc}>{info.description}</p> : null}
+            <div className={styles.billboardActions}>
+              <Link className={styles.playBtn} href={info.playHref}>
+                <svg viewBox="0 0 24 24" aria-hidden className={styles.btnIcon}>
+                  <path d="M7 4.5v15l12.5-7.5L7 4.5z" fill="currentColor" />
+                </svg>
+                Play
+              </Link>
+              <Link className={styles.infoBtn} href={`/title/${encodeURIComponent(item.slug)}`}>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden className={styles.btnIcon}>
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+                  <path d="M12 11v6M12 7.5v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+                More Info
+              </Link>
+            </div>
+          </div>
+          <div className={styles.billboardTags}>
+            {item.badge ? <span className={styles.tag}>{item.badge}</span> : null}
+            <span className={styles.tag}>
+              <span className={styles.tagRank}>#{index + 1}</span> Featured today
+            </span>
+          </div>
+        </>
+      ) : (
       <div className={styles.copy}>
         <p className={styles.eyebrow}>
           Featured{slides.length > 1 ? ` · ${index + 1}/${slides.length}` : ""}
@@ -123,6 +228,7 @@ export default function Hero({ items = [] }) {
           </svg>
         </Link>
       </div>
+      )}
 
       {slides.length > 1 ? (
         <>

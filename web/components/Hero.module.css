@@ -364,3 +364,214 @@
     width: 14px;
   }
 }
+
+/* ── Billboard layout (one of the rotating hero looks) ───────────────── */
+.billboard {
+  height: min(600px, 68vh, calc((100vw - 2 * var(--page-pad)) * 9 / 16));
+}
+
+.billboard .image {
+  object-position: center 25%;
+}
+
+.billboardShade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 8, 10, 0.88) 0%, rgba(8, 8, 10, 0.55) 32%, rgba(8, 8, 10, 0) 62%),
+    linear-gradient(0deg, rgba(8, 8, 10, 0.75) 0%, rgba(8, 8, 10, 0) 38%);
+}
+
+.billboardCopy {
+  position: absolute;
+  z-index: 2;
+  left: clamp(20px, 4.5vw, 56px);
+  bottom: clamp(24px, 4.5vw, 52px);
+  width: min(560px, 50%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: billboardIn 0.5s ease both;
+}
+
+@keyframes billboardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.billboardTitle {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 60px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.billboardFacts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e6e6ec;
+}
+
+.factDot {
+  margin: 0 8px;
+  color: #9a9aa6;
+  font-size: 11px;
+}
+
+.billboardDesc {
+  margin: 0;
+  max-width: 480px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #cfcfd8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.billboardActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.playBtn,
+.infoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 700;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.playBtn {
+  background: #fff;
+  color: #0b0b0d;
+}
+
+.playBtn:hover {
+  background: #e2e2e6;
+}
+
+.infoBtn {
+  background: rgba(110, 110, 120, 0.6);
+  color: #fff;
+}
+
+.infoBtn:hover {
+  background: rgba(110, 110, 120, 0.45);
+}
+
+.playBtn:active,
+.infoBtn:active {
+  transform: scale(0.97);
+}
+
+.btnIcon {
+  width: 22px;
+  height: 22px;
+}
+
+.billboardTags {
+  position: absolute;
+  z-index: 2;
+  right: clamp(16px, 3vw, 36px);
+  bottom: clamp(24px, 4.5vw, 52px);
+  display: flex;
+  gap: 8px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(20, 20, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tagRank {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent, #e50914);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* The billboard tags sit bottom-right, so move the dots to the top there. */
+.billboard .dots {
+  bottom: auto;
+  top: 16px;
+}
+
+@media (max-width: 900px) {
+  .billboardCopy {
+    width: min(520px, 70%);
+  }
+  .billboardDesc {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .billboard {
+    height: min(400px, 56vh);
+  }
+  .billboardShade {
+    background: linear-gradient(0deg, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.5) 45%, rgba(8, 8, 10, 0) 75%);
+  }
+  .billboardCopy {
+    left: 16px;
+    right: 16px;
+    bottom: 20px;
+    width: auto;
+    gap: 10px;
+  }
+  .billboardFacts {
+    font-size: 13px;
+  }
+  .playBtn,
+  .infoBtn {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 16px;
+    font-size: 15px;
+  }
+  .billboardTags {
+    display: none;
+  }
+  .billboard .dots {
+    top: 12px;
+    right: 12px;
+    bottom: auto;
+  }
+}

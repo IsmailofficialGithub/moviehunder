@@ -344,6 +344,7 @@ export default function DetailClient({ slug, detail, episodes }) {
               src={meta.poster}
               alt={meta.title || slug}
               priority
+              resizeWidth={700}
               className={styles.poster}
             />
           ) : (
