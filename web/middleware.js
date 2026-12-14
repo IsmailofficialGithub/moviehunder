@@ -51,10 +51,11 @@ export function middleware(req) {
   if (req.cookies.get(UNLOCK_COOKIE)?.value === "1") {
     return NextResponse.next();
   }
+  // Redirect (not rewrite): behind the proxy a rewrite targets https://localhost and fails.
   const url = req.nextUrl.clone();
-  url.pathname = "/__hidden_title_not_found";
+  url.pathname = "/title-unavailable";
   url.search = "";
-  return NextResponse.rewrite(url);
+  return NextResponse.redirect(url);
 }
 
 export const config = {
