@@ -161,7 +161,7 @@ function sectionsFromOperatingList(ops = []) {
           slug: i.detailPath || null,
           subject_id: i.subjectId || i.subject?.subjectId || null,
         }))
-        .filter((m) => m.slug || m.poster_url);
+        .filter((m) => (m.slug || m.poster_url) && !isBlockedCatalogItem(m));
       if (items.length) {
         sections.push({
           section: "Banner",

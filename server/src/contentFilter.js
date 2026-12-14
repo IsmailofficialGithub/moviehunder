@@ -1,4 +1,5 @@
 import { getBlockedPerformers } from "./blockedPerformers.js";
+import { isHiddenTitle } from "./hiddenTitles.js";
 
 /**
  * Adult / NSFW content guard.
@@ -262,6 +263,7 @@ export function shouldBlockEmptyAdultSearch(query, before, after) {
  */
 export function isBlockedCatalogItem(item) {
   if (!item || typeof item !== "object") return false;
+  if (isHiddenTitle(item)) return true;
   const title = String(item.name || item.title || "").trim();
   if (isAllowedException(title)) return false;
 
