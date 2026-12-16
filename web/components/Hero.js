@@ -9,7 +9,8 @@ const MAX_SLIDES = 6;
 const AUTO_MS = 5500;
 
 // The home hero changes its look every few days. Every visitor gets the same layout in the same period.
-const LAYOUTS = ["classic", "billboard"];
+// 80% new billboard, 20% old classic: 16 days billboard, then 4 days classic.
+const LAYOUTS = ["billboard", "billboard", "billboard", "billboard", "classic"];
 const PERIOD_DAYS = 4;
 export function heroLayout(now = Date.now()) {
   const period = Math.floor(now / 86400000 / PERIOD_DAYS);
