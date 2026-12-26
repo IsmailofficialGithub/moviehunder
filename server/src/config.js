@@ -65,6 +65,8 @@ export function createConfig(env = {}) {
 
   return {
     missing,
+    // Headless-browser play resolver (mb-resolver.mjs).
+    MB_RESOLVER_URL: (env.MB_RESOLVER_URL || "http://127.0.0.1:8789").replace(/\/+$/, ""),
     BASE_URL,
     MIRROR_URL: MIRROR_URL || BASE_URL,
     H5_API,
