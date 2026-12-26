@@ -1657,7 +1657,29 @@ async function playOnHost(host, subjectId, detailPath, se, ep) {
   }
   if (!resp.ok) throw new Error(`Play API returned ${resp.status}`);
   const body = await resp.json();
-  return (body?.data?.streams || []).filter((s) => s?.url && !isTrailerUrl(s.url));
+  return (body?.data?.streams || []).filter((s) => s?.url && !isTrailerUrl(s.url) && !isNoticeClip(s.url));
+}
+
+// Since 2026-12 the play API gives plain HTTP clients a short "this version will be discontinued" clip
+// (served from macdn.aoneroom.com/other/) instead of the movie. Never hand that clip to a viewer.
+function isNoticeClip(url) {
+  return /\/\/macdn\.aoneroom\.com\/other\//i.test(String(url || ""));
+}
+
+// The real streams now only reach the catalog's own player page in a browser; mb-resolver.mjs keeps one
+// headless browser for that. Returns null when the resolver is down or found nothing.
+async function playViaBrowser(subjectId, detailPath, se, ep) {
+  const base = cfg().MB_RESOLVER_URL;
+  try {
+    const q = new URLSearchParams({ subjectId: String(subjectId), detailPath: String(detailPath), se: String(se), ep: String(ep) });
+    const resp = await fetch(`${base}/play?${q}`, { signal: AbortSignal.timeout(20000) });
+    if (!resp.ok) return null;
+    const body = await resp.json();
+    const streams = (body?.streams || []).filter((s) => s?.url && !isTrailerUrl(s.url) && !isNoticeClip(s.url));
+    return streams.length ? streams : null;
+  } catch {
+    return null;
+  }
 }
 
 function clientPlayUrls(subjectId, detailPath, se, ep) {
@@ -1684,6 +1706,11 @@ async function fetchStreams(domain, subjectId, detailPath, se, ep) {
   const attempt = { se: String(se), ep: String(ep) };
   let lastErr;
   let saw429 = false;
+
+  const browserStreams = await playViaBrowser(subjectId, detailPath, attempt.se, attempt.ep);
+  if (browserStreams) {
+    return { streams: browserStreams, domain: cfg().PLAY_HOSTS[0] || domain, se: attempt.se, ep: attempt.ep };
+  }
 
   for (let i = 0; i < candidates.length; i++) {
     const host = candidates[i];

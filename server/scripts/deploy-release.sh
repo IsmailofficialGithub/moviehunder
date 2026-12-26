@@ -130,6 +130,15 @@ else
     && sudo /usr/bin/pm2 save || echo "WARNING: moviehunter-party could not be started"
 fi
 
+# Play-link resolver (headless browser; the catalog only gives real streams to its own player page).
+# Runs under the deployer's own PM2 (no sudo). Non-critical: without it the API falls back to the old path.
+if pm2 describe moviehunter-mb >/dev/null 2>&1; then
+  pm2 restart moviehunter-mb --update-env || echo "WARNING: moviehunter-mb restart failed"
+else
+  pm2 start mb-resolver.mjs --name moviehunter-mb --cwd "$SERVER_DIR" --max-memory-restart 450M --kill-timeout 5000 \
+    && pm2 save || echo "WARNING: moviehunter-mb could not be started"
+fi
+
 # 7. Health Check (3 retries, 5s delay)
 echo "[7/7] Running post-deploy health checks (3 attempts)..."
 health_passed=false
