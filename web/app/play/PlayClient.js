@@ -31,6 +31,7 @@ import { useAuth } from "../../components/AuthProvider";
 import { addHistoryItem } from "../../lib/guestHistory";
 import { getActiveProfile } from "../../lib/profiles";
 import { formatBytes } from "../../lib/stream";
+import { findDubs, languageTag } from "../../lib/dubs";
 import { useWatchlist } from "../../lib/watchlist";
 import styles from "./play.module.css";
 
@@ -250,7 +251,11 @@ export default function PlayClient({ party = null } = {}) {
     return requestedLang || extractLanguageTag(title, detailPath) || "Original";
   }, [requestedLang, title, detailPath]);
 
-  const [selectedAudioLang, setSelectedAudioLang] = useState(initialLang);
+  // The choice belongs to one title: after switching to another version, start from that one's language.
+  const audioKey = `${subjectId}|${detailPath}`;
+  const [audioChoice, setAudioChoice] = useState({ key: audioKey, lang: initialLang });
+  const selectedAudioLang = audioChoice.key === audioKey ? audioChoice.lang : initialLang;
+  const setSelectedAudioLang = (lang) => setAudioChoice({ key: audioKey, lang });
   const [availableDubs, setAvailableDubs] = useState([]);
   const [formatMode, setFormatMode] = useState("dash"); // "dash" | "mp4"
   const [streamMeta, setStreamMeta] = useState(null);
@@ -341,24 +346,11 @@ export default function PlayClient({ party = null } = {}) {
               .catch(() => null)
           : Promise.resolve(null);
 
-        // Alternate CDN dubs (e.g. [Hindi], [English]) fill in whenever the search finishes.
+        // Other language versions fill in whenever the search finishes.
+        setAvailableDubs([]);
         searchPromise.then((found) => {
-          if (cancelled || !found?.matching.length) return;
-          const seenL = new Set();
-          const uniqueDubs = found.matching
-            .map((m) => ({
-              label: extractLanguageTag(m.name, m.slug, m.badge) || "Original",
-              title: m.name,
-              slug: String(m.slug || "").replace(/^\/?detail\//, "").replace(/^\/+/, ""),
-              subjectId: m.subject_id ? String(m.subject_id) : "",
-              poster: m.poster_url || "",
-            }))
-            .filter((d) => {
-              if (seenL.has(d.label)) return false;
-              seenL.add(d.label);
-              return true;
-            });
-          setAvailableDubs(uniqueDubs);
+          if (cancelled) return;
+          setAvailableDubs(findDubs(found?.searchRes?.movies, { title, slug: slugToFetch, subjectId }));
         });
 
         let detailData = await detailPromise;
@@ -536,34 +528,15 @@ export default function PlayClient({ party = null } = {}) {
     setSelectedAudioLang(srv === "1" ? "Audio 1" : "Audio 2");
   };
 
-  const combinedAudioOptions = useMemo(() => {
-    const list = [
-      {
-        id: "audio_1",
-        server: "1",
-        label: "Audio 1",
-      },
-      {
-        id: "audio_2",
-        server: "2",
-        label: "Audio 2",
-      },
-    ];
-
-    // Any other available dubs/alternate streams from search (Audio 3, Audio 4, etc.)
-    let idx = 3;
-    for (const d of availableDubs) {
-      list.push({
-        id: `dub_${d.slug || idx}`,
-        server: "1",
-        label: `Audio ${idx}`,
-        dub: d,
-      });
-      idx++;
-    }
-
-    return list;
-  }, [availableDubs]);
+  const currentLang = languageTag(title) || "Original";
+  const combinedAudioOptions = useMemo(
+    () => [
+      { id: "audio_1", server: "1", label: currentLang },
+      ...availableDubs.map((d) => ({ id: `dub_${d.slug}`, server: "1", label: d.lang, dub: d })),
+      { id: "audio_2", server: "2", label: "Other source (Server 2)" },
+    ],
+    [availableDubs, currentLang]
+  );
 
   const activeAudioOptionId = useMemo(() => {
     if (activeServer === "2") return "audio_2";
@@ -572,8 +545,8 @@ export default function PlayClient({ party = null } = {}) {
   }, [activeServer, combinedAudioOptions]);
 
   const currentLanguageTag = useMemo(() => {
-    return activeServer === "2" ? "Audio 2" : "Audio 1";
-  }, [activeServer]);
+    return activeServer === "2" ? "Server 2" : currentLang;
+  }, [activeServer, currentLang]);
 
   const handleAudioOptionChange = (optId) => {
     if (optId === activeAudioOptionId || isSwitching) return;
@@ -582,7 +555,7 @@ export default function PlayClient({ party = null } = {}) {
 
     startSwitching();
     setActiveServer(opt.server);
-    setSelectedAudioLang(opt.label);
+    if (!opt.dub) setSelectedAudioLang(opt.server === "1" ? "Audio 1" : "Audio 2");
 
     if (opt.dub) {
       const targetSlug = opt.dub.slug;
@@ -1125,7 +1098,7 @@ export default function PlayClient({ party = null } = {}) {
           </button>
           <h1 className={styles.mediaTitle}>
             {title || "Watching"}
-            {currentLanguageTag && currentLanguageTag !== "Original" && (
+            {currentLanguageTag && currentLanguageTag !== "Original" && !languageTag(title) && (
               <span className={styles.langTag}> [{currentLanguageTag}]</span>
             )}
             {isSeries && Number(se) > 0 && Number(ep) > 0 && (
