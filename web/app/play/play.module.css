@@ -45,8 +45,8 @@
 
 .backBtn:hover {
   color: #ffffff;
-  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
-  border-color: var(--secondary, #bd84db);
+  background: var(--accent-muted, rgba(var(--tint), 0.15));
+  border-color: var(--secondary);
 }
 
 .backBtn:active {
@@ -65,7 +65,7 @@
 }
 
 .langTag {
-  color: #bd84db;
+  color: var(--accent-light);
   font-weight: 600;
   font-size: 0.95rem;
 }
@@ -88,9 +88,9 @@
   gap: 6px;
   padding: 7px 14px;
   border-radius: 9999px;
-  background: rgba(189, 132, 219, 0.12);
-  border: 1px solid rgba(189, 132, 219, 0.35);
-  color: #bd84db;
+  background: rgba(var(--tint), 0.12);
+  border: 1px solid rgba(var(--tint), 0.35);
+  color: var(--accent-light);
   font-weight: 700;
   font-size: 0.82rem;
   text-decoration: none;
@@ -99,13 +99,13 @@
 
 .goPremiumBtn:hover {
   transform: translateY(-1px);
-  background: rgba(189, 132, 219, 0.22);
-  border-color: #bd84db;
+  background: rgba(var(--tint), 0.22);
+  border-color: var(--accent-light);
   color: #ffffff;
 }
 
 .goldSparkle {
-  color: #bd84db;
+  color: var(--accent-light);
 }
 
 .downloadBtn,
@@ -115,7 +115,7 @@
   gap: 6px;
   padding: 7px 14px;
   border-radius: 9999px;
-  background: #191920;
+  background: var(--surface-2);
   border: 1px solid #2e2e38;
   color: #e4e4e7;
   font-weight: 600;
@@ -130,7 +130,7 @@
   gap: 6px;
   padding: 7px 14px;
   border-radius: 9999px;
-  background: #191920;
+  background: var(--surface-2);
   border: 1px solid #2e2e38;
   color: #e4e4e7;
   font-weight: 600;
@@ -153,14 +153,14 @@
 }
 
 .saveVideoBtn {
-  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
-  border-color: var(--accent-border, rgba(189, 132, 219, 0.45));
+  background: var(--accent-muted, rgba(var(--tint), 0.15));
+  border-color: var(--accent-border, rgba(var(--tint), 0.45));
   color: #f1e4f8;
 }
 
 .saveVideoBtn:hover:not(:disabled) {
-  background: rgba(189, 132, 219, 0.24);
-  border-color: var(--accent-light, #bd84db);
+  background: rgba(var(--tint), 0.24);
+  border-color: var(--accent-light);
   color: #ffffff;
 }
 
@@ -186,7 +186,7 @@
   gap: 8px;
   padding: 4px 14px 4px 5px;
   border-radius: 9999px;
-  background: #191920;
+  background: var(--surface-2);
   border: 1px solid #2e2e38;
   color: #e4e4e7;
   font-weight: 600;
@@ -317,7 +317,7 @@ button.downloadBtn {
 }
 
 .panelCard {
-  background: #141418;
+  background: var(--surface-1);
   border: 1px solid #23232b;
   border-radius: 12px;
   padding: 16px;
@@ -369,7 +369,7 @@ button.downloadBtn {
 }
 
 .seasonSelect:focus {
-  border-color: #bd84db;
+  border-color: var(--accent-light);
 }
 
 .seasonChevron {
@@ -387,7 +387,7 @@ button.downloadBtn {
 
 .streamAutoStatus {
   padding: 10px 12px;
-  background: #1a1a22;
+  background: var(--surface-2);
   border-radius: 8px;
   border: 1px solid #282834;
   color: #a1a1aa;
@@ -422,14 +422,14 @@ button.downloadBtn {
   gap: 4px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #bd84db;
+  color: var(--accent-light);
 }
 
 .audioPill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #181820;
+  background: var(--surface-2);
   border: 1px solid #282834;
   border-radius: 8px;
   padding: 8px 12px;
@@ -510,9 +510,9 @@ button.downloadBtn {
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 9999px;
-  background: rgba(189, 132, 219, 0.15);
-  color: #bd84db;
-  border: 1px solid rgba(189, 132, 219, 0.3);
+  background: rgba(var(--tint), 0.15);
+  color: var(--accent-light);
+  border: 1px solid rgba(var(--tint), 0.3);
   letter-spacing: 0.2px;
 }
 
@@ -550,7 +550,7 @@ button.downloadBtn {
   font-size: 0.82rem;
   font-weight: 600;
   color: #a1a1aa;
-  background: #18181f;
+  background: var(--surface-2);
   border: 1px solid #2e2e3a;
   border-radius: 8px;
   cursor: pointer;
@@ -564,10 +564,10 @@ button.downloadBtn {
 }
 
 .serverToggleBtnActive {
-  background: rgba(189, 132, 219, 0.16) !important;
+  background: rgba(var(--tint), 0.16) !important;
   color: #ffffff !important;
-  border-color: #bd84db !important;
-  box-shadow: 0 0 12px rgba(189, 132, 219, 0.3);
+  border-color: var(--accent-light) !important;
+  box-shadow: 0 0 12px rgba(var(--tint), 0.3);
 }
 
 .streamSourceBtn {
@@ -576,7 +576,7 @@ button.downloadBtn {
   align-items: center;
   justify-content: center;
   padding: 8px 6px;
-  background: #1c1c23;
+  background: var(--surface-2);
   border: 1px solid #2e2e3a;
   border-radius: 8px;
   cursor: pointer;
@@ -589,9 +589,9 @@ button.downloadBtn {
 }
 
 .streamSourceBtnActive {
-  background: rgba(189, 132, 219, 0.15) !important;
-  border-color: #bd84db !important;
-  box-shadow: 0 0 10px rgba(189, 132, 219, 0.25);
+  background: rgba(var(--tint), 0.15) !important;
+  border-color: var(--accent-light) !important;
+  box-shadow: 0 0 10px rgba(var(--tint), 0.25);
 }
 
 .sourceRes {
@@ -622,7 +622,7 @@ button.downloadBtn {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
-  background: #1c1c23;
+  background: var(--surface-2);
   border: 1px solid #2e2e3a;
   border-radius: 8px;
   color: #ffffff;
@@ -635,7 +635,7 @@ button.downloadBtn {
 }
 
 .customSelect:focus {
-  border-color: #bd84db;
+  border-color: var(--accent-light);
 }
 
 .customSelect:disabled {
@@ -670,7 +670,7 @@ button.downloadBtn {
 
 .selectSpinner svg {
   animation: spin 0.8s linear infinite;
-  color: #bd84db;
+  color: var(--accent-light);
 }
 
 .customSelectLoading {
@@ -680,7 +680,7 @@ button.downloadBtn {
 
 .spinnerIcon {
   animation: spin 0.8s linear infinite;
-  color: #bd84db !important;
+  color: var(--accent-light) !important;
   flex-shrink: 0;
 }
 
@@ -708,7 +708,7 @@ button.downloadBtn {
 .skeletonEpisodeBtn {
   height: 40px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #181820 25%, #272736 50%, #181820 75%);
+  background: linear-gradient(90deg, var(--surface-2) 25%, #272736 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border: 1px solid #262632;
@@ -717,7 +717,7 @@ button.downloadBtn {
 .skeletonQualityBtn {
   height: 48px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #181820 25%, #272736 50%, #181820 75%);
+  background: linear-gradient(90deg, var(--surface-2) 25%, #272736 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border: 1px solid #262632;
@@ -727,7 +727,7 @@ button.downloadBtn {
   height: 38px;
   width: 100%;
   border-radius: 8px;
-  background: linear-gradient(90deg, #181820 25%, #272736 50%, #181820 75%);
+  background: linear-gradient(90deg, var(--surface-2) 25%, #272736 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border: 1px solid #262632;
@@ -737,7 +737,7 @@ button.downloadBtn {
   width: 48px;
   height: 20px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #181820 25%, #272736 50%, #181820 75%);
+  background: linear-gradient(90deg, var(--surface-2) 25%, #272736 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -746,7 +746,7 @@ button.downloadBtn {
   width: 95px;
   height: 28px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #181820 25%, #272736 50%, #181820 75%);
+  background: linear-gradient(90deg, var(--surface-2) 25%, #272736 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -863,7 +863,7 @@ button.downloadBtn {
   text-align: center;
   color: #71717a;
   font-size: 0.8rem;
-  background: #191920;
+  background: var(--surface-2);
   border-radius: 8px;
 }
 
@@ -877,7 +877,7 @@ button.downloadBtn {
   display: inline-block;
   margin-top: 14px;
   padding: 8px 18px;
-  background: #3d0081;
+  background: var(--primary);
   color: #ffffff;
   text-decoration: none;
   border-radius: 8px;
@@ -898,7 +898,7 @@ button.downloadBtn {
 }
 
 .modalCard {
-  background: #18181f;
+  background: var(--surface-2);
   border: 1px solid #2e2e3a;
   border-radius: 14px;
   max-width: 440px;
@@ -988,7 +988,7 @@ button.downloadBtn {
 
 .modalSubmitBtn {
   padding: 8px 18px;
-  background: #7c3aed;
+  background: var(--accent-vivid);
   border: none;
   color: #ffffff;
   border-radius: 8px;
@@ -1008,7 +1008,7 @@ button.downloadBtn {
 }
 
 .detailsBlock {
-  background: #141418;
+  background: var(--surface-1);
   border: 1px solid #23232b;
   border-radius: 12px;
   padding: 20px;
@@ -1066,9 +1066,9 @@ button.downloadBtn {
 }
 
 .badgePill {
-  color: #bd84db;
-  border-color: rgba(189, 132, 219, 0.25);
-  background: rgba(189, 132, 219, 0.08);
+  color: var(--accent-light);
+  border-color: rgba(var(--tint), 0.25);
+  background: rgba(var(--tint), 0.08);
 }
 
 .genreTagsRow {
@@ -1098,7 +1098,7 @@ button.downloadBtn {
 .synopsisToggle {
   display: inline-block;
   margin-left: 6px;
-  color: #bd84db;
+  color: var(--accent-light);
   background: transparent;
   border: none;
   padding: 0;
@@ -1137,7 +1137,7 @@ button.downloadBtn {
 }
 
 .recommendedPanel {
-  background: #141418;
+  background: var(--surface-1);
   border: 1px solid #23232b;
   border-radius: 12px;
   padding: 16px;
@@ -1176,8 +1176,8 @@ button.downloadBtn {
 }
 
 .viewToggleBtnActive {
-  background: rgba(189, 132, 219, 0.18);
-  color: #bd84db;
+  background: rgba(var(--tint), 0.18);
+  color: var(--accent-light);
 }
 
 .recommendedGrid,
@@ -1236,7 +1236,7 @@ button.downloadBtn {
 .recGridCard:hover {
   transform: translateY(-2px);
   background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(189, 132, 219, 0.35);
+  border-color: rgba(var(--tint), 0.35);
 }
 
 .recPosterWrap {
@@ -1245,7 +1245,7 @@ button.downloadBtn {
   aspect-ratio: 2 / 3;
   border-radius: 6px;
   overflow: hidden;
-  background: #181820;
+  background: var(--surface-2);
 }
 
 .recPoster {
@@ -1268,9 +1268,9 @@ button.downloadBtn {
   font-weight: 700;
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgba(12, 12, 14, 0.88);
-  color: #bd84db;
-  border: 1px solid rgba(189, 132, 219, 0.3);
+  background: rgba(var(--bg-rgb), 0.88);
+  color: var(--accent-light);
+  border: 1px solid rgba(var(--tint), 0.3);
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -1286,7 +1286,7 @@ button.downloadBtn {
   font-weight: 700;
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgba(12, 12, 14, 0.88);
+  background: rgba(var(--bg-rgb), 0.88);
   color: #facc15;
   border: 1px solid rgba(250, 204, 21, 0.25);
   line-height: 1.1;
@@ -1299,7 +1299,7 @@ button.downloadBtn {
   align-items: center;
   justify-content: center;
   color: #555562;
-  background: #191920;
+  background: var(--surface-2);
 }
 
 .recGridInfo {
@@ -1337,7 +1337,7 @@ button.downloadBtn {
 }
 
 .recGridGenre {
-  color: #bd84db;
+  color: var(--accent-light);
 }
 
 .recCard {
@@ -1364,7 +1364,7 @@ button.downloadBtn {
 .recCard:hover {
   transform: translateX(2px);
   background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(189, 132, 219, 0.35);
+  border-color: rgba(var(--tint), 0.35);
 }
 
 .recThumbWrap {
@@ -1378,7 +1378,7 @@ button.downloadBtn {
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #181820;
+  background: var(--surface-2);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -1402,9 +1402,9 @@ button.downloadBtn {
   font-weight: 700;
   padding: 1px 3px;
   border-radius: 3px;
-  background: rgba(12, 12, 14, 0.88);
-  color: #bd84db;
-  border: 1px solid rgba(189, 132, 219, 0.3);
+  background: rgba(var(--bg-rgb), 0.88);
+  color: var(--accent-light);
+  border: 1px solid rgba(var(--tint), 0.3);
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -1416,7 +1416,7 @@ button.downloadBtn {
   align-items: center;
   justify-content: center;
   color: #555562;
-  background: #191920;
+  background: var(--surface-2);
 }
 
 .recInfo {
@@ -1466,9 +1466,9 @@ button.downloadBtn {
 }
 
 .recGenre {
-  color: #bd84db;
-  background: rgba(189, 132, 219, 0.08);
-  border: 1px solid rgba(189, 132, 219, 0.2);
+  color: var(--accent-light);
+  background: rgba(var(--tint), 0.08);
+  border: 1px solid rgba(var(--tint), 0.2);
   padding: 1px 5px;
   border-radius: 3px;
   font-size: 10px;
@@ -1482,14 +1482,14 @@ button.downloadBtn {
 .skeletonGridCard {
   aspect-ratio: 2 / 3;
   border-radius: 8px;
-  background: #1c1c24;
+  background: var(--surface-2);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
 .skeletonRecCard {
   height: 74px;
   border-radius: 8px;
-  background: #1c1c24;
+  background: var(--surface-2);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
@@ -1529,7 +1529,7 @@ button.downloadBtn {
 
 .mobileTabBtnActive {
   color: #ffffff;
-  border-bottom-color: #bd84db;
+  border-bottom-color: var(--accent-light);
 }
 
 .mobileTabBadge {

@@ -26,7 +26,7 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(60% 90% at 0% 0%, rgba(122, 38, 200, 0.45), transparent 60%),
-    radial-gradient(50% 80% at 100% 100%, rgba(189, 132, 219, 0.18), transparent 70%);
+    radial-gradient(50% 80% at 100% 100%, rgba(var(--tint), 0.18), transparent 70%);
   pointer-events: none;
 }
 .heroText {
@@ -49,9 +49,9 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #e9d5ff;
-  background: rgba(189, 132, 219, 0.14);
-  border: 1px solid rgba(189, 132, 219, 0.35);
+  color: var(--accent-light);
+  background: rgba(var(--tint), 0.14);
+  border: 1px solid rgba(var(--tint), 0.35);
 }
 .eyebrowDot {
   width: 7px;
@@ -69,7 +69,7 @@
   color: #fff;
 }
 .heroTitle span {
-  background: linear-gradient(90deg, #d8b4fe, #bd84db 60%, #a855f7);
+  background: linear-gradient(90deg, var(--accent-light), var(--accent-light) 60%, var(--accent-vivid));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -110,15 +110,15 @@
 }
 .codeInput:focus {
   outline: none;
-  border-color: #bd84db;
-  box-shadow: 0 0 0 3px rgba(189, 132, 219, 0.2);
+  border-color: var(--accent-light);
+  box-shadow: 0 0 0 3px rgba(var(--tint), 0.2);
 }
 .primaryBtn {
   height: 50px;
   padding: 0 22px;
   border-radius: 12px;
   border: 0;
-  background: linear-gradient(135deg, #7c3aed, #5a00a2);
+  background: linear-gradient(135deg, var(--accent-vivid), var(--accent));
   color: #fff;
   font-weight: 700;
   font-size: 15px;
@@ -178,13 +178,13 @@
   border-radius: 12px;
   background-size: cover;
   background-position: center;
-  background-color: #1a1a20;
+  background-color: var(--surface-2);
   aspect-ratio: 2 / 3;
 }
 .heroArtFade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #101015 0%, rgba(16, 16, 21, 0.2) 45%, rgba(16, 16, 21, 0.6) 100%);
+  background: linear-gradient(90deg, #101015 0%, rgba(var(--panel-rgb), 0.2) 45%, rgba(var(--panel-rgb), 0.6) 100%);
 }
 .chatMock {
   position: absolute;
@@ -199,21 +199,21 @@
   align-self: flex-start;
   padding: 8px 12px;
   border-radius: 14px 14px 14px 4px;
-  background: rgba(24, 24, 30, 0.92);
+  background: rgba(var(--panel-rgb), 0.92);
   border: 1px solid #2e2e38;
   color: #e4e4e7;
   font-size: 13px;
   backdrop-filter: blur(6px);
 }
 .chatMockMsg b {
-  color: #c4b5fd;
+  color: var(--accent-light);
   margin-right: 6px;
 }
 .chatMockMine {
   align-self: flex-end;
   border-radius: 14px 14px 4px 14px;
-  background: #5a00a2;
-  border-color: #7c3aed;
+  background: var(--accent);
+  border-color: var(--accent-vivid);
 }
 
 /* ── Feature strip ───────────────────────────────────── */
@@ -229,7 +229,7 @@
   align-items: flex-start;
   padding: 16px;
   border-radius: 14px;
-  background: #141419;
+  background: var(--surface-1);
   border: 1px solid #23232c;
 }
 .featureIcon {
@@ -239,8 +239,8 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: #d8b4fe;
-  background: rgba(189, 132, 219, 0.12);
+  color: var(--accent-light);
+  background: rgba(var(--tint), 0.12);
 }
 .feature strong {
   display: block;
@@ -296,17 +296,17 @@
   text-decoration: none;
   border-radius: 14px;
   overflow: hidden;
-  background: #141419;
+  background: var(--surface-1);
   border: 1px solid #23232c;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .card:hover {
   transform: translateY(-3px);
-  border-color: rgba(189, 132, 219, 0.5);
+  border-color: rgba(var(--tint), 0.5);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 .card:focus-visible {
-  outline: 2px solid #bd84db;
+  outline: 2px solid var(--accent-light);
   outline-offset: 2px;
 }
 .cardEnded {
@@ -316,7 +316,7 @@
 .thumb {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: #1a1a20;
+  background: var(--surface-2);
   overflow: hidden;
 }
 .thumb img {
@@ -448,7 +448,7 @@
   font-size: 12px;
   font-weight: 700;
   color: #fff;
-  background: rgba(124, 58, 237, 0.85);
+  background: rgba(var(--tint), 0.85);
 }
 
 /* ── Empty / loading ─────────────────────────────────── */
@@ -458,7 +458,7 @@
   gap: 18px;
   padding: 24px;
   border-radius: 16px;
-  background: #141419;
+  background: var(--surface-1);
   border: 1px dashed #2e2e38;
 }
 .emptyIcon {
@@ -467,8 +467,8 @@
   border-radius: 14px;
   display: grid;
   place-items: center;
-  color: #d8b4fe;
-  background: rgba(189, 132, 219, 0.12);
+  color: var(--accent-light);
+  background: rgba(var(--tint), 0.12);
   flex-shrink: 0;
 }
 .empty strong {
@@ -490,7 +490,7 @@
 .skeleton {
   border-radius: 14px;
   aspect-ratio: 16 / 12;
-  background: linear-gradient(90deg, #141419 0%, #1d1d24 50%, #141419 100%);
+  background: linear-gradient(90deg, var(--surface-1) 0%, #1d1d24 50%, var(--surface-1) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.2s linear infinite;
 }

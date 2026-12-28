@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import AccountSettings from "../../components/AccountSettings";
 import FounderSettings from "../../components/FounderSettings";
+import WinterSetting from "../../components/WinterSetting";
 import styles from "./settings.module.css";
 
 export const metadata = {
@@ -25,6 +26,7 @@ export default function SettingsPage() {
           General
         </h2>
         <div className={styles.panel}>
+          <WinterSetting />
           <div className={styles.row}>
             <div className={styles.rowText}>
               <p className={styles.rowLabel}>App</p>

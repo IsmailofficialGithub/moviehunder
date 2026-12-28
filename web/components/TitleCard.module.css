@@ -22,8 +22,8 @@
   }
 
   .card:hover .posterWrap {
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8), 0 0 22px rgba(189, 132, 219, 0.4);
-    border-color: rgba(189, 132, 219, 0.6);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8), 0 0 22px rgba(var(--tint), 0.4);
+    border-color: rgba(var(--tint), 0.6);
   }
 
   .card:hover img,
@@ -95,8 +95,8 @@
   left: 0;
   width: 0%;
   height: 3px;
-  background: linear-gradient(90deg, #9333ea, #bd84db, #f5c518);
-  box-shadow: 0 0 8px rgba(189, 132, 219, 0.8);
+  background: linear-gradient(90deg, var(--accent-vivid), var(--accent-light), #f5c518);
+  box-shadow: 0 0 8px rgba(var(--tint), 0.8);
   z-index: 4;
   opacity: 0;
   pointer-events: none;
@@ -157,7 +157,7 @@
   bottom: 8px;
   font-size: 11px;
   color: #fff;
-  background: rgba(90, 0, 162, 0.92);
+  background: rgba(var(--brand-rgb), 0.92);
   border-radius: 6px;
   padding: 3px 7px;
   font-weight: 800;
@@ -205,7 +205,7 @@
 }
 
 .card.navigating .posterWrap {
-  box-shadow: 0 0 0 2px #bd84db, 0 12px 30px rgba(189, 132, 219, 0.45);
+  box-shadow: 0 0 0 2px var(--accent-light), 0 12px 30px rgba(var(--tint), 0.45);
 }
 
 .navLoadingOverlay {
@@ -225,7 +225,7 @@
   width: 32px;
   height: 32px;
   border: 3px solid rgba(255, 255, 255, 0.25);
-  border-top-color: #bd84db;
+  border-top-color: var(--accent-light);
   border-right-color: #3ea6ff;
   border-radius: 50%;
   animation: cardSpin 0.7s linear infinite;

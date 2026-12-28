@@ -7,7 +7,7 @@
   margin: 0 var(--page-pad) 12px;
   padding: 6px 6px 6px 16px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--primary), #1d0a38);
+  background: linear-gradient(90deg, var(--primary), var(--night-2));
 }
 
 .stripText {
@@ -20,7 +20,7 @@
 }
 
 .stripTime {
-  color: #dcc3ec;
+  color: var(--accent-light);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -56,7 +56,7 @@
   border-radius: 18px;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(120deg, #15091f, var(--primary) 140%);
+  background: linear-gradient(120deg, var(--night), var(--primary) 140%);
 }
 
 .full {
@@ -79,7 +79,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, rgba(12, 8, 18, 0.96) 25%, rgba(24, 8, 46, 0.8));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--night) 96%, transparent) 25%, color-mix(in srgb, var(--night-2) 80%, transparent));
 }
 
 .inner {
@@ -104,7 +104,7 @@
 .lead {
   max-width: 48ch;
   margin: 16px 0 32px;
-  color: #cfc8d8;
+  color: var(--soft-text);
   font-size: 16px;
   line-height: 1.55;
 }
@@ -132,7 +132,7 @@
 }
 
 .label {
-  color: #bfb3cc;
+  color: var(--soft-text);
   font-size: 13px;
 }
 
@@ -181,7 +181,7 @@
 }
 
 .front {
-  background: linear-gradient(135deg, #8a3fc4, #4a0a8c 55%, #2a0459);
+  background: linear-gradient(135deg, var(--gift-1), var(--gift-2) 55%, var(--gift-3));
   color: #fff;
 }
 
@@ -311,7 +311,7 @@
   border: 0;
   border-radius: 22px;
   overflow: visible;
-  background: #1a1024;
+  background: var(--surface-2);
   color: #fff;
   text-align: center;
 }
@@ -334,7 +334,7 @@
 
 .note {
   margin: 0;
-  color: #cfc8d8;
+  color: var(--soft-text);
   font-size: 14px;
   line-height: 1.5;
 }

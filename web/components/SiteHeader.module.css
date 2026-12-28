@@ -3,7 +3,7 @@
   top: 0;
   z-index: 40;
   flex-shrink: 0;
-  background: rgba(12, 12, 14, 0.92);
+  background: rgba(var(--bg-rgb), 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(46, 46, 54, 0.9);
@@ -101,7 +101,7 @@
 .active {
   color: var(--text) !important;
   background: linear-gradient(135deg, var(--accent), var(--primary)) !important;
-  box-shadow: 0 6px 16px rgba(61, 0, 129, 0.35);
+  box-shadow: 0 6px 16px rgba(var(--deep-rgb), 0.35);
 }
 
 .search {
@@ -118,7 +118,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 4px 0 12px;
-  background: #121214;
+  background: var(--surface-1);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 9999px;
   transition:
@@ -670,9 +670,9 @@
   height: 28px;
   padding: 0 10px 0 8px;
   border-radius: 9999px;
-  border: 1px solid rgba(168, 85, 247, 0.32);
-  background: rgba(168, 85, 247, 0.12);
-  color: #d8b4fe;
+  border: 1px solid rgba(var(--tint), 0.32);
+  background: rgba(var(--tint), 0.12);
+  color: var(--accent-light);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -684,11 +684,11 @@
 }
 
 .downloadBtn:hover {
-  background: rgba(168, 85, 247, 0.24);
-  border-color: rgba(168, 85, 247, 0.55);
+  background: rgba(var(--tint), 0.24);
+  border-color: rgba(var(--tint), 0.55);
   color: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+  box-shadow: 0 4px 12px rgba(var(--tint), 0.25);
 }
 
 .downloadBtn:active {
@@ -719,7 +719,7 @@
   height: 36px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.16);
-  background: #1b1b22;
+  background: var(--surface-2);
   cursor: pointer;
   padding: 0;
   overflow: hidden;
@@ -732,8 +732,8 @@
 
 .avatarBtn:hover,
 .avatarBtnOpen {
-  border-color: #bd84db;
-  box-shadow: 0 0 12px rgba(189, 132, 219, 0.45);
+  border-color: var(--accent-light);
+  box-shadow: 0 0 12px rgba(var(--tint), 0.45);
   transform: scale(1.05);
 }
 
@@ -747,7 +747,7 @@
 .avatarPlaceholder {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #5a00a2, #3d0081);
+  background: linear-gradient(135deg, var(--accent), var(--primary));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -767,7 +767,7 @@
   top: calc(100% + 10px);
   right: 0;
   width: 220px;
-  background: rgba(22, 22, 28, 0.98);
+  background: rgba(var(--panel-rgb), 0.98);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -884,8 +884,8 @@
 }
 
 .dropdownProfileRowActive {
-  background: rgba(189, 132, 219, 0.14);
-  border-color: rgba(189, 132, 219, 0.3);
+  background: rgba(var(--tint), 0.14);
+  border-color: rgba(var(--tint), 0.3);
   color: #ffffff;
 }
 
@@ -924,8 +924,8 @@
   font-weight: 700;
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgba(189, 132, 219, 0.22);
-  color: #bd84db;
+  background: rgba(var(--tint), 0.22);
+  color: var(--accent-light);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -958,7 +958,7 @@
 }
 
 .dropdownItemActive {
-  color: #bd84db !important;
+  color: var(--accent-light) !important;
   font-weight: 600;
 }
 
@@ -971,7 +971,7 @@
 
 .dropdownItem:hover .dropdownItemIcon,
 .dropdownItemActive .dropdownItemIcon {
-  color: #bd84db;
+  color: var(--accent-light);
 }
 
 .dropdownLogout {
@@ -988,7 +988,7 @@
 }
 
 .dropdownLogin {
-  color: #bd84db !important;
+  color: var(--accent-light) !important;
   font-weight: 600;
 }
 
@@ -1154,7 +1154,7 @@
 
   .nav a.active {
     background: #ffffff !important;
-    color: #0c0c0e !important;
+    color: var(--bg) !important;
     font-weight: 700 !important;
     border-color: #ffffff !important;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -1178,5 +1178,5 @@
   letter-spacing: 0.06em;
   vertical-align: 2px;
   color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #5a00a2);
+  background: linear-gradient(135deg, var(--accent-vivid), var(--accent));
 }

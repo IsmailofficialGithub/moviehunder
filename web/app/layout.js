@@ -11,6 +11,8 @@ import GuestSyncWorker from "../components/GuestSyncWorker";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import NavigationProgressBar from "../components/NavigationProgressBar";
 import { HoverPreviewProvider } from "../components/HoverPreview";
+import Snowfall from "../components/Snowfall";
+import { SEASON_SCRIPT } from "../lib/season";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://offstream.co";
@@ -201,8 +203,9 @@ const jsonLd = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SEASON_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -225,6 +228,7 @@ export default function RootLayout({ children }) {
         <Suspense fallback={null}>
           <NavigationProgressBar />
         </Suspense>
+        <Snowfall />
         <AuthProvider>
           <RewardProvider>
           <GlobalAds />

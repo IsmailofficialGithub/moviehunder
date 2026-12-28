@@ -13,6 +13,21 @@
   --accent-ink: #ffffff;
   --accent-muted: rgba(189, 132, 219, 0.15);
   --accent-border: rgba(189, 132, 219, 0.45);
+  /* The same brand colours as numbers, for rgba() */
+  --tint: 189, 132, 219;
+  --brand-rgb: 90, 0, 162;
+  --deep-rgb: 61, 0, 129;
+  --bg-rgb: 12, 12, 14;
+  --panel-rgb: 20, 20, 25;
+  --accent-vivid: #9333ea;
+  --surface-1: #141418;
+  --surface-2: #191920;
+  --night: #15091f;
+  --night-2: #1d0a38;
+  --gift-1: #8a3fc4;
+  --gift-2: #4a0a8c;
+  --gift-3: #2a0459;
+  --soft-text: #cfc8d8;
   --gold: #f5c518;
   --gold-ink: #16120a;
   --danger: #f87171;
@@ -29,6 +44,10 @@
   --accent-light: #f1d27a;
   --accent-muted: rgba(232, 194, 90, 0.15);
   --accent-border: rgba(232, 194, 90, 0.45);
+  --tint: 232, 194, 90;
+  --accent-vivid: #b58114;
+  --brand-rgb: 125, 86, 0;
+  --deep-rgb: 92, 61, 0;
 }
 
 :root[data-theme="gold"],
@@ -37,6 +56,45 @@
     radial-gradient(1200px 600px at 10% -10%, rgba(140, 96, 0, 0.32), transparent 55%),
     radial-gradient(900px 500px at 90% 0%, rgba(181, 129, 20, 0.2), transparent 50%),
     var(--bg);
+}
+
+/* Winter: on from December to February (lib/season.js). A founder's gold colours win over it. */
+:root[data-season="winter"]:not([data-theme="gold"]) {
+  --bg: #07111c;
+  --bg-elevated: #0d1b2a;
+  --panel: #122335;
+  --panel-soft: #193047;
+  --line: #24405a;
+  --muted: #9fb6ca;
+  --primary: #0a4670;
+  --secondary: #a9def8;
+  --accent: #11639b;
+  --accent-light: #a9def8;
+  --accent-muted: rgba(169, 222, 248, 0.14);
+  --accent-border: rgba(169, 222, 248, 0.42);
+  --tint: 169, 222, 248;
+  --brand-rgb: 17, 99, 155;
+  --deep-rgb: 4, 40, 68;
+  --bg-rgb: 7, 17, 28;
+  --panel-rgb: 15, 31, 47;
+  --accent-vivid: #2f8fc9;
+  --surface-1: #0d1b2a;
+  --surface-2: #112234;
+  --night: #061320;
+  --night-2: #0b2a44;
+  --gift-1: #3b9ed1;
+  --gift-2: #0e5688;
+  --gift-3: #072f4e;
+  --soft-text: #c3d5e4;
+}
+
+:root[data-season="winter"]:not([data-theme="gold"]) {
+  background: linear-gradient(180deg, #0f3049 0, #0a1d2e 340px, var(--bg) 760px);
+}
+
+/* Let the falling snow, drawn just above the page background, show through. */
+:root[data-season="winter"] body {
+  background: transparent !important;
 }
 
 * {
@@ -50,8 +108,8 @@ body {
   max-height: 100vh;
   max-height: 100dvh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(61, 0, 129, 0.35), transparent 55%),
-    radial-gradient(900px 500px at 90% 0%, rgba(90, 0, 162, 0.22), transparent 50%),
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--deep-rgb), 0.35), transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, rgba(var(--brand-rgb), 0.22), transparent 50%),
     var(--bg);
   color: var(--text);
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -193,7 +251,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 10px 28px rgba(61, 0, 129, 0.4);
+  box-shadow: 0 10px 28px rgba(var(--deep-rgb), 0.4);
   transition:
     transform 0.15s ease,
     filter 0.15s ease,
@@ -209,7 +267,7 @@ select {
 .play-btn:hover:not(:disabled) {
   filter: brightness(1.1);
   transform: translateY(-1px);
-  box-shadow: 0 14px 32px rgba(61, 0, 129, 0.5);
+  box-shadow: 0 14px 32px rgba(var(--deep-rgb), 0.5);
 }
 
 .play-btn:active:not(:disabled) {

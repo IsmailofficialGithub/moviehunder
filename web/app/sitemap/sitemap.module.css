@@ -9,7 +9,7 @@
   text-align: center;
   margin-bottom: 40px;
   padding: 48px 24px 36px;
-  background: linear-gradient(180deg, rgba(61, 0, 129, 0.25) 0%, rgba(26, 26, 31, 0.4) 100%);
+  background: linear-gradient(180deg, rgba(var(--deep-rgb), 0.25) 0%, rgba(var(--panel-rgb), 0.4) 100%);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius);
   backdrop-filter: blur(12px);
@@ -25,7 +25,7 @@
   transform: translateX(-50%);
   width: 600px;
   height: 200px;
-  background: radial-gradient(circle, rgba(189, 132, 219, 0.2) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--tint), 0.2) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -121,7 +121,7 @@
 
 .searchInput:focus {
   border-color: var(--accent-light);
-  box-shadow: 0 0 0 3px rgba(189, 132, 219, 0.2);
+  box-shadow: 0 0 0 3px rgba(var(--tint), 0.2);
   background: var(--bg-elevated);
 }
 
@@ -164,7 +164,7 @@
   background: var(--accent);
   border-color: var(--accent-light);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(90, 0, 162, 0.4);
+  box-shadow: 0 2px 10px rgba(var(--brand-rgb), 0.4);
 }
 
 /* Section styling */
@@ -270,7 +270,7 @@
 }
 
 .priorityBadge {
-  background: rgba(189, 132, 219, 0.15);
+  background: rgba(var(--tint), 0.15);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -399,7 +399,7 @@
 
 .techLink:hover {
   border-color: var(--accent-light);
-  background: rgba(189, 132, 219, 0.1);
+  background: rgba(var(--tint), 0.1);
 }
 
 .noResults {

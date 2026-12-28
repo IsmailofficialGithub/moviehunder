@@ -810,7 +810,7 @@
 }
 
 .cardMetaAgo {
-  color: #a855f7;
+  color: var(--accent-vivid);
   font-weight: 600;
 }
 

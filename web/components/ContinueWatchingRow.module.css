@@ -7,7 +7,7 @@
 }
 
 .seeAllLink {
-  color: var(--secondary, #c084fc);
+  color: var(--secondary, var(--accent-light));
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -39,7 +39,7 @@
 }
 
 .card:hover h3 {
-  color: var(--secondary, #c084fc);
+  color: var(--secondary, var(--accent-light));
 }
 
 .posterWrap {
@@ -137,7 +137,7 @@
 
 .progressBarFill {
   height: 100%;
-  background: linear-gradient(90deg, #ec4899, #a855f7);
+  background: linear-gradient(90deg, #ec4899, var(--accent-vivid));
 }
 
 .cardTitle {

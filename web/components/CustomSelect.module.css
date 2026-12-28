@@ -47,8 +47,8 @@
 
 .triggerOpen {
   background: rgba(40, 40, 52, 0.95);
-  border-color: var(--accent, #bd84db);
-  box-shadow: 0 0 0 2px rgba(189, 132, 219, 0.2);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(var(--tint), 0.2);
 }
 
 .icon {
@@ -67,7 +67,7 @@
   left: 0;
   min-width: 100%;
   width: max-content;
-  background: rgba(18, 18, 24, 0.95);
+  background: rgba(var(--panel-rgb), 0.95);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 6px;
@@ -116,14 +116,14 @@
 }
 
 .optionActive {
-  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
-  color: var(--accent-light, #bd84db);
+  background: var(--accent-muted, rgba(var(--tint), 0.15));
+  color: var(--accent-light);
   font-weight: 600;
 }
 
 .optionActive:hover {
-  background: var(--accent-muted, rgba(189, 132, 219, 0.25));
-  color: var(--accent-light, #bd84db);
+  background: var(--accent-muted, rgba(var(--tint), 0.25));
+  color: var(--accent-light);
 }
 
 .optionLabel {
@@ -137,5 +137,5 @@
 }
 
 .checkIcon {
-  color: var(--accent-light, #bd84db);
+  color: var(--accent-light);
 }

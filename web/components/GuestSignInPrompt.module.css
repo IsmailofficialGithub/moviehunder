@@ -26,10 +26,10 @@
   width: 100%;
   max-width: 420px;
   background: linear-gradient(165deg, #1b1626 0%, #0d0c13 55%, #09090c 100%);
-  border: 1px solid rgba(189, 132, 219, 0.22);
+  border: 1px solid rgba(var(--tint), 0.22);
   border-radius: 20px;
   padding: 30px 24px 24px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(189, 132, 219, 0.12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(var(--tint), 0.12);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -74,13 +74,13 @@
   height: 52px;
   margin: 0 auto 16px;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(189, 132, 219, 0.24), rgba(120, 80, 200, 0.12));
-  border: 1px solid rgba(189, 132, 219, 0.32);
+  background: linear-gradient(135deg, rgba(var(--tint), 0.24), rgba(var(--tint), 0.12));
+  border: 1px solid rgba(var(--tint), 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #bd84db;
-  box-shadow: 0 8px 20px rgba(189, 132, 219, 0.2);
+  color: var(--accent-light);
+  box-shadow: 0 8px 20px rgba(var(--tint), 0.2);
 }
 
 .title {
@@ -164,8 +164,8 @@
   justify-content: center;
   width: 100%;
   padding: 11px 16px;
-  background: rgba(189, 132, 219, 0.14);
-  border: 1px solid rgba(189, 132, 219, 0.32);
+  background: rgba(var(--tint), 0.14);
+  border: 1px solid rgba(var(--tint), 0.32);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 500;
@@ -175,8 +175,8 @@
 }
 
 .emailBtn:hover {
-  background: rgba(189, 132, 219, 0.24);
-  border-color: rgba(189, 132, 219, 0.48);
+  background: rgba(var(--tint), 0.24);
+  border-color: rgba(var(--tint), 0.48);
 }
 
 .skipBtn {
