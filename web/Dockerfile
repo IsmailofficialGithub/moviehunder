@@ -1,27 +1,22 @@
-FROM node:22-alpine AS deps
+# syntax=docker/dockerfile:1
+FROM node:22-trixie-slim AS builder
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-
-FROM node:22-alpine AS builder
-WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# The settings file is only visible during this step and never stored in the image.
+RUN --mount=type=secret,id=web_env,target=/app/.env.production.local npm run build \
+  && npm prune --omit=dev --no-audit --no-fund \
+  && rm -rf .next/cache
 
-FROM node:22-alpine AS runner
+FROM node:22-trixie-slim AS runner
 WORKDIR /app
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3001
-ENV HOSTNAME=0.0.0.0
-
-COPY --from=builder /app/package.json /app/package-lock.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.mjs ./
-
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
+COPY --from=builder --chown=node:node /app/package.json /app/next.config.mjs ./
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/.next ./.next
+USER node
 EXPOSE 3001
-CMD ["npx", "next", "start", "-p", "3001", "-H", "0.0.0.0"]
+CMD ["sh", "-c", "exec node node_modules/next/dist/bin/next start -p \"$PORT\" -H \"$HOSTNAME\""]

@@ -1,7 +1,12 @@
 node_modules
 .next
+.next.prev
 .git
+.data
 .env
 .env.*
 !.env.example
+.lock.installed
 npm-debug.log*
+test
+docker-compose*.yml
