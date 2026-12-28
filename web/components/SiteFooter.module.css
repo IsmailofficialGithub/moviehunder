@@ -178,3 +178,19 @@
     gap: 8px;
   }
 }
+
+/* Winter: a snowy tree line standing on the footer */
+:global(:root[data-season="winter"]) .footer {
+  padding-top: 110px;
+  border-top: 0;
+  background: linear-gradient(var(--bg-elevated), var(--bg-elevated)) 0 109px no-repeat;
+}
+
+:global(:root[data-season="winter"]) .footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 110px;
+  background: url("/winter/treeline.svg") repeat-x 50% 0;
+  pointer-events: none;
+}

@@ -18,7 +18,7 @@
   transform: translate(-50%, -50%);
   width: 420px;
   height: 420px;
-  background: radial-gradient(circle, rgba(189, 132, 219, 0.14) 0%, rgba(61, 0, 129, 0.08) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--tint), 0.14) 0%, rgba(var(--deep-rgb), 0.08) 50%, transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -38,9 +38,9 @@
   gap: 6px;
   padding: 4px 12px;
   border-radius: 9999px;
-  background: rgba(189, 132, 219, 0.12);
-  border: 1px solid rgba(189, 132, 219, 0.28);
-  color: #bd84db;
+  background: rgba(var(--tint), 0.12);
+  border: 1px solid rgba(var(--tint), 0.28);
+  color: var(--accent-light);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -55,7 +55,7 @@
   letter-spacing: -0.04em;
   color: #ffffff;
   margin: 0;
-  text-shadow: 0 0 50px rgba(189, 132, 219, 0.35);
+  text-shadow: 0 0 50px rgba(var(--tint), 0.35);
   font-variant-numeric: tabular-nums;
 }
 
@@ -89,14 +89,14 @@
   align-items: center;
   gap: 8px;
   padding: 12px 24px;
-  background: #bd84db;
-  color: #0c0c0e;
+  background: var(--accent-light);
+  color: var(--bg);
   font-size: 14px;
   font-weight: 700;
   border-radius: 8px;
   text-decoration: none;
   transition: background 0.15s ease, transform 0.15s ease;
-  box-shadow: 0 4px 18px rgba(189, 132, 219, 0.25);
+  box-shadow: 0 4px 18px rgba(var(--tint), 0.25);
 }
 
 .primaryBtn:hover {
@@ -121,7 +121,7 @@
 
 .secondaryBtn:hover {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(189, 132, 219, 0.4);
+  border-color: rgba(var(--tint), 0.4);
   transform: translateY(-1px);
 }
 
@@ -153,7 +153,7 @@
 }
 
 .quickLink {
-  color: #bd84db;
+  color: var(--accent-light);
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;

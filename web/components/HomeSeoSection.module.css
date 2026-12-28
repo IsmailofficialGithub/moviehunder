@@ -19,7 +19,7 @@
   letter-spacing: -0.02em;
   margin: 0 0 12px;
   color: #ffffff;
-  background: linear-gradient(135deg, #ffffff 40%, var(--secondary, #c084fc) 100%);
+  background: linear-gradient(135deg, #ffffff 40%, var(--secondary, var(--accent-light)) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -48,21 +48,21 @@
 
 .featureCard:hover {
   transform: translateY(-2px);
-  border-color: rgba(192, 132, 252, 0.3);
+  border-color: rgba(var(--tint), 0.3);
 }
 
 .featureIcon {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: rgba(192, 132, 252, 0.12);
-  border: 1px solid rgba(192, 132, 252, 0.24);
+  background: rgba(var(--tint), 0.12);
+  border: 1px solid rgba(var(--tint), 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--secondary, #c084fc);
+  color: var(--secondary, var(--accent-light));
   margin-bottom: 14px;
-  box-shadow: 0 4px 14px rgba(192, 132, 252, 0.15);
+  box-shadow: 0 4px 14px rgba(var(--tint), 0.15);
 }
 
 .featureTitle {
@@ -123,7 +123,7 @@
 }
 
 .faqQuestion:hover {
-  color: var(--secondary, #c084fc);
+  color: var(--secondary, var(--accent-light));
 }
 
 .faqArrow {
@@ -135,7 +135,7 @@
 
 .faqArrowOpen {
   transform: rotate(180deg);
-  color: var(--secondary, #c084fc);
+  color: var(--secondary, var(--accent-light));
 }
 
 .faqAnswer {
@@ -172,8 +172,8 @@
 }
 
 .pillLink:hover {
-  background: rgba(192, 132, 252, 0.15);
-  border-color: var(--secondary, #c084fc);
+  background: rgba(var(--tint), 0.15);
+  border-color: var(--secondary, var(--accent-light));
   color: #ffffff;
 }
 

@@ -173,7 +173,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(15, 17, 23, 0.88);
+  background: rgba(var(--panel-rgb), 0.88);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #f3f4f6;
   display: flex;
@@ -265,7 +265,7 @@
   letter-spacing: 0.06em;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(15, 17, 23, 0.88);
+  background: rgba(var(--panel-rgb), 0.88);
   border: 1px solid rgba(56, 189, 248, 0.6);
   color: #38bdf8;
   z-index: 3;

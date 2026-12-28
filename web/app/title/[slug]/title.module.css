@@ -28,8 +28,8 @@
 
 .back:hover {
   color: #ffffff;
-  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
-  border-color: var(--secondary, #bd84db);
+  background: var(--accent-muted, rgba(var(--tint), 0.15));
+  border-color: var(--secondary);
 }
 
 @media (max-width: 900px) {

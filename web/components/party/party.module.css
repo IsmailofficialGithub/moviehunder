@@ -98,7 +98,7 @@
 /* ── Panel under the player ─────────────────────────────── */
 .panel {
   margin-top: 12px;
-  background: linear-gradient(180deg, rgba(90, 0, 162, 0.10), transparent 120px), var(--panel);
+  background: linear-gradient(180deg, rgba(var(--brand-rgb), 0.10), transparent 120px), var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
@@ -633,8 +633,8 @@
   padding: 28px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: radial-gradient(circle at 15% 0%, rgba(189, 132, 219, 0.25), transparent 55%),
-    linear-gradient(135deg, rgba(61, 0, 129, 0.55), rgba(18, 18, 24, 0.9));
+  background: radial-gradient(circle at 15% 0%, rgba(var(--tint), 0.25), transparent 55%),
+    linear-gradient(135deg, rgba(var(--deep-rgb), 0.55), rgba(var(--panel-rgb), 0.9));
 }
 .hero h1 {
   margin: 0;

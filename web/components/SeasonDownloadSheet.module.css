@@ -50,8 +50,8 @@
 }
 
 .qualityPillActive {
-  border-color: var(--accent-light, #bd84db);
-  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
+  border-color: var(--accent-light);
+  background: var(--accent-muted, rgba(var(--tint), 0.15));
   color: #fff;
 }
 
@@ -105,9 +105,9 @@
 
 .allBtn:disabled {
   cursor: default;
-  background: var(--accent-muted, rgba(189, 132, 219, 0.15));
-  color: var(--accent-light, #bd84db);
-  box-shadow: inset 0 0 0 1px var(--accent-border, rgba(189, 132, 219, 0.45));
+  background: var(--accent-muted, rgba(var(--tint), 0.15));
+  color: var(--accent-light);
+  box-shadow: inset 0 0 0 1px var(--accent-border, rgba(var(--tint), 0.45));
 }
 
 .stopBtn {
@@ -134,7 +134,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent-light, #bd84db);
+  background: var(--accent-light);
   transition: width 0.3s ease;
 }
 

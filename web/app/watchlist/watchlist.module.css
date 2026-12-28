@@ -66,7 +66,7 @@
   gap: 14px;
   margin-bottom: 24px;
   padding: 12px 16px;
-  background: #141419;
+  background: var(--surface-1);
   border: 1px solid #23232c;
   border-radius: 14px;
 }
@@ -199,7 +199,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #1b1b22;
+  background: var(--surface-2);
   border: 1px solid #2a2a36;
   border-radius: 10px;
   padding: 10px 16px;
@@ -263,7 +263,7 @@
   width: 100%;
   border-radius: 10px;
   overflow: hidden;
-  background: #18181f;
+  background: var(--surface-2);
   border: 1px solid #24242e;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -291,7 +291,7 @@
   text-align: center;
   font-size: 13px;
   color: #71717a;
-  background: #18181f;
+  background: var(--surface-2);
 }
 
 .badge {
@@ -418,7 +418,7 @@
 }
 
 .cardTitle:hover {
-  color: #bd84db;
+  color: var(--accent-light);
 }
 
 .cardMeta {
@@ -448,7 +448,7 @@
   aspect-ratio: 2 / 3;
   width: 100%;
   border-radius: 10px;
-  background: linear-gradient(90deg, #181820 25%, #22222c 50%, #181820 75%);
+  background: linear-gradient(90deg, var(--surface-2) 25%, #22222c 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -478,7 +478,7 @@
   padding: 60px 20px;
   text-align: center;
   gap: 16px;
-  background: #141419;
+  background: var(--surface-1);
   border: 1px solid #23232c;
   border-radius: 16px;
 }
