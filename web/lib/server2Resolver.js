@@ -138,7 +138,7 @@ export async function resolveServer2Streams({ title, detailPath, se = "0", ep = 
 
     // Convert raw CDN URLs to secure masked playback tickets for zero-ad native playback
     const maskedSources = rawSources
-      .filter((s) => s?.url)
+      .filter((s) => s?.url && !/\/\/macdn\.aoneroom\.com\/other\//i.test(s.url))
       .map((s) => {
         const height =
           parseInt(String(s.resolution || "").replace(/p$/i, ""), 10) || 0;

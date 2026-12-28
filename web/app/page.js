@@ -1,4 +1,4 @@
-import MaintenanceBanner from "../components/MaintenanceBanner";
+import { MaintenanceStrip } from "../components/Maintenance";
 import CatalogRows from "../components/CatalogRows";
 import EmptyState from "../components/EmptyState";
 import { getHome } from "../lib/api";
@@ -30,7 +30,7 @@ export default async function HomePage() {
     const data = await getHome();
     return (
       <main className="page">
-        <MaintenanceBanner inset />
+        <MaintenanceStrip />
         <BannerAd468x60 />
         <CatalogRows sections={data.sections || []} showHero />
         <HomeSeoSection />

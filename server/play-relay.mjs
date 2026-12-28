@@ -196,7 +196,8 @@ async function playOnHost(host, subjectId, detailPath, se, ep) {
 
   const body = await resp.json();
   const streams = (body?.data?.streams || []).filter(
-    (s) => s?.url && !cfg().isTrailerUrl(s.url)
+    // macdn.../other/ is the catalog's "version discontinued" notice, never the movie.
+    (s) => s?.url && !cfg().isTrailerUrl(s.url) && !/\/\/macdn\.aoneroom\.com\/other\//i.test(s.url)
   );
   return { streams, host };
 }
