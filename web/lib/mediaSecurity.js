@@ -2,12 +2,10 @@
 // Uses AES-256-GCM to seal upstream stream URLs into opaque, tamper-proof tickets
 import crypto from "node:crypto";
 
-// 32-byte secret key derived from APP_CLIENT_KEY or fallback internal secret
+// 32-byte key derived from APP_CLIENT_KEY; no built-in default, or anyone with the code could forge tickets
 function getSecretKey() {
-  const secret =
-    process.env.APP_CLIENT_KEY ||
-    process.env.MEDIA_TICKET_SECRET ||
-    "moviehunter-internal-streaming-secret-key-32b";
+  const secret = process.env.APP_CLIENT_KEY || process.env.MEDIA_TICKET_SECRET;
+  if (!secret) throw new Error("APP_CLIENT_KEY (or MEDIA_TICKET_SECRET) must be set");
   return crypto.createHash("sha256").update(String(secret)).digest();
 }
 

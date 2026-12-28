@@ -142,6 +142,17 @@ export async function login({ email, password }) {
   return data;
 }
 
+/** Finish Google sign-in: trade the one-time code from the redirect for a session. */
+export async function exchangeSignInCode(code) {
+  const data = await authFetch("/api/auth/exchange", {
+    method: "POST",
+    body: { code },
+    retry: false,
+  });
+  storeSession(data);
+  return data;
+}
+
 export async function logout() {
   const session = getStoredSession();
   try {
@@ -183,11 +194,11 @@ export async function setPassword(password) {
 
 export function googleStartUrl({ client = "web", redirect = "" } = {}) {
   const back = redirect && redirect !== "/profiles" ? `&redirect=${encodeURIComponent(redirect)}` : "";
-  return `${apiBase()}/api/auth/google/start?client=${encodeURIComponent(client)}${back}`;
+  return `${apiBase()}/api/auth/google/start?client=${encodeURIComponent(client)}&flow=code${back}`;
 }
 
 export async function linkGoogle() {
-  return authFetch("/api/auth/link/google", {
+  return authFetch("/api/auth/link/google?flow=code", {
     method: "POST",
     body: {},
   });

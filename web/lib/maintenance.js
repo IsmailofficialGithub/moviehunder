@@ -2,6 +2,7 @@
 export const MAINTENANCE_ENDS_AT = Date.UTC(2026, 11, 31, 10, 0, 0);
 
 export function isMaintenance() {
+  if (process.env.NEXT_PUBLIC_MAINTENANCE_BYPASS === "true") return false;
   return Date.now() < MAINTENANCE_ENDS_AT;
 }
 

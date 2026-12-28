@@ -3,6 +3,13 @@ import argon2 from "argon2";
 import { SignJWT, jwtVerify } from "jose";
 import { dbConfigured, getPrisma } from "./db.js";
 import { sendVerificationEmail } from "./mail.js";
+import {
+  clearFailedLogins,
+  createSignInCode,
+  isLoginBlocked,
+  recordFailedLogin,
+  takeSignInCode,
+} from "./authStore.js";
 
 const ACCESS_TTL = "30d";
 const REFRESH_DAYS = 60;
@@ -258,16 +265,34 @@ export async function handleLogin(request) {
     return { status: 400, body: { error: "Email and password required" } };
   }
 
-  const prisma = getPrisma();
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user?.passwordHash) {
-    return { status: 401, body: { error: "Invalid email or password" } };
-  }
-  const ok = await argon2.verify(user.passwordHash, password);
-  if (!ok) {
-    return { status: 401, body: { error: "Invalid email or password" } };
+  if (await isLoginBlocked(email, request)) {
+    return { status: 429, body: { error: "Too many failed attempts. Try again in 15 minutes." } };
   }
 
+  const prisma = getPrisma();
+  const user = await prisma.user.findUnique({ where: { email } });
+  const ok = Boolean(user?.passwordHash) && (await argon2.verify(user.passwordHash, password));
+  if (!ok) {
+    await recordFailedLogin(email, request);
+    return { status: 401, body: { error: "Invalid email or password" } };
+  }
+  await clearFailedLogins(email, request);
+
+  const tokens = await issueTokens(user, request.headers.get("user-agent"));
+  return { status: 200, body: { ok: true, ...tokens } };
+}
+
+/** Trades the one-time code from the Google redirect for a session. */
+export async function handleExchangeCode(request) {
+  if (!dbConfigured()) {
+    return { status: 503, body: { error: "Database not configured" } };
+  }
+  const body = await request.json().catch(() => ({}));
+  const userId = await takeSignInCode(String(body.code || "").trim());
+  const user = userId ? await getPrisma().user.findUnique({ where: { id: userId } }) : null;
+  if (!user) {
+    return { status: 400, body: { error: "Sign-in link expired. Please sign in again." } };
+  }
   const tokens = await issueTokens(user, request.headers.get("user-agent"));
   return { status: 200, body: { ok: true, ...tokens } };
 }
@@ -449,6 +474,7 @@ export async function handleGoogleStart(request) {
       client,
       link,
       r: safeReturnPath(url.searchParams.get("redirect")),
+      flow: url.searchParams.get("flow") === "code" ? "code" : "",
       ts: Date.now(),
     })
   ).toString("base64url");
@@ -559,6 +585,18 @@ async function upsertGoogleUser(profile, { linkUserId = null } = {}) {
   return user;
 }
 
+// The website asks for flow=code, which keeps tokens out of the address bar, history and logs.
+// Pages loaded before that change still expect the tokens themselves.
+async function setWebSignIn(redirect, state, user, request) {
+  if (state?.flow === "code") {
+    redirect.searchParams.set("code", await createSignInCode(user.id));
+    return;
+  }
+  const tokens = await issueTokens(user, request.headers.get("user-agent"));
+  redirect.searchParams.set("access_token", tokens.access_token);
+  redirect.searchParams.set("refresh_token", tokens.refresh_token);
+}
+
 export async function handleGoogleCallback(request) {
   if (!dbConfigured() || !googleConfigured()) {
     return { status: 503, body: { error: "Google OAuth / DB not configured" } };
@@ -612,10 +650,10 @@ export async function handleGoogleCallback(request) {
   }
 
   const user = await upsertGoogleUser(profile, { linkUserId });
-  const tokens = await issueTokens(user, request.headers.get("user-agent"));
 
   const client = state.client === "mobile" ? "mobile" : "web";
   if (client === "mobile") {
+    const tokens = await issueTokens(user, request.headers.get("user-agent"));
     const redirect = new URL(mobileRedirect());
     redirect.searchParams.set("access_token", tokens.access_token);
     redirect.searchParams.set("refresh_token", tokens.refresh_token);
@@ -623,8 +661,7 @@ export async function handleGoogleCallback(request) {
   }
 
   const redirect = new URL(`${appPublicUrl()}/auth/callback`);
-  redirect.searchParams.set("access_token", tokens.access_token);
-  redirect.searchParams.set("refresh_token", tokens.refresh_token);
+  await setWebSignIn(redirect, state, user, request);
   const back = safeReturnPath(state?.r);
   if (back) redirect.searchParams.set("redirect", back);
   return { status: 302, redirect: redirect.toString() };
@@ -661,6 +698,7 @@ export async function handleLinkGoogle(request) {
         client: url.searchParams.get("client") || "web",
         link: true,
         link_token: linkToken,
+        flow: url.searchParams.get("flow") === "code" ? "code" : "",
         ts: Date.now(),
       })
     ).toString("base64url"),
@@ -734,17 +772,16 @@ export async function handleGoogleCallbackWithLink(request) {
   }
   const profile = await profileRes.json();
   const user = await upsertGoogleUser(profile, { linkUserId });
-  const tokens = await issueTokens(user, request.headers.get("user-agent"));
   const client = state.client === "mobile" ? "mobile" : "web";
   if (client === "mobile") {
+    const tokens = await issueTokens(user, request.headers.get("user-agent"));
     const redirect = new URL(mobileRedirect());
     redirect.searchParams.set("access_token", tokens.access_token);
     redirect.searchParams.set("refresh_token", tokens.refresh_token);
     return { status: 302, redirect: redirect.toString() };
   }
   const redirect = new URL(`${appPublicUrl()}/auth/callback`);
-  redirect.searchParams.set("access_token", tokens.access_token);
-  redirect.searchParams.set("refresh_token", tokens.refresh_token);
+  await setWebSignIn(redirect, state, user, request);
   const back = safeReturnPath(state?.r);
   if (back) redirect.searchParams.set("redirect", back);
   return { status: 302, redirect: redirect.toString() };

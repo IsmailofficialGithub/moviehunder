@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Hero from "./Hero";
 import ContinueWatchingRow from "./ContinueWatchingRow";
 import TitleCard from "./TitleCard";
@@ -11,6 +12,7 @@ import styles from "./CatalogRows.module.css";
 const MAX_PER_ROW = 12;
 
 export default function CatalogRows({ sections = [], showHero = true }) {
+  const [activeCategory, setActiveCategory] = useState("All");
   const usable = sections.filter((s) => s.movies?.length);
   if (!usable.length) {
     return <p className="status">No titles found.</p>;
@@ -23,11 +25,33 @@ export default function CatalogRows({ sections = [], showHero = true }) {
       ? banner.movies
       : rows[0]?.movies?.slice(0, 6) || [];
 
+  const categories = ["All", ...rows.map((r) => r.section).filter(Boolean)];
+  const visibleRows =
+    activeCategory === "All"
+      ? rows
+      : rows.filter((r) => r.section === activeCategory);
+
   return (
     <div>
       {showHero && bannerItems.length ? <Hero items={bannerItems} /> : null}
+      {showHero && categories.length > 2 ? (
+        <nav className={styles.categoryBar} aria-label="Filter categories">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`${styles.categoryChip} ${
+                activeCategory === cat ? styles.categoryChipActive : ""
+              }`}
+              onClick={() => setActiveCategory(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </nav>
+      ) : null}
       <ContinueWatchingRow />
-      {rows.map((section, index) => (
+      {visibleRows.map((section, index) => (
         <section
           key={`${section.section || "row"}-${index}`}
           className={styles.row}

@@ -2,6 +2,7 @@ import "../../../../lib/network.js";
 import { NextResponse } from "next/server";
 import { getApiBase, getPlayRelayBase, mediaTicketUrl } from "../../../../lib/config";
 import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
+import { isOwnSiteUrl } from "../../../../lib/requestOrigin";
 import { isMaintenance, isNoticeClip } from "../../../../lib/maintenance";
 import { resolveServer2Streams } from "../../../../lib/server2Resolver";
 
@@ -38,9 +39,8 @@ export async function GET(request) {
     const origin = request.headers.get("origin") || "";
     const referer = request.headers.get("referer") || "";
     const secFetchSite = request.headers.get("sec-fetch-site") || "";
-    const allowed = ["offstream.co", "localhost", "127.0.0.1"];
-    const isAllowedOrigin = !origin || allowed.some((h) => origin.includes(h));
-    const isAllowedReferer = !referer || allowed.some((h) => referer.includes(h));
+    const isAllowedOrigin = !origin || isOwnSiteUrl(origin);
+    const isAllowedReferer = !referer || isOwnSiteUrl(referer);
 
     if (secFetchSite === "cross-site" || !isAllowedOrigin || !isAllowedReferer) {
       return NextResponse.json(
@@ -107,7 +107,10 @@ export async function GET(request) {
           }).then(async (r) => {
             if (!r.ok) throw new Error("relay failed");
             const d = await r.json();
-            d.sources = (d.sources || []).filter((s) => s?.url && !isNoticeClip(s.url));
+            // Files under 5 MB are notice clips, never a movie.
+            d.sources = (d.sources || []).filter(
+              (s) => s?.url && !isNoticeClip(s.url) && !(s.size_bytes > 0 && s.size_bytes < 5 * 1024 * 1024)
+            );
             if (d.sources.length > 0) {
               return { data: d, via: "relay", streamDomain: d.stream_domain || "relay" };
             }

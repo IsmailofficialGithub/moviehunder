@@ -60,6 +60,11 @@ if (config.missing.length) {
   process.exit(1);
 }
 
+if (!process.env.APP_CLIENT_KEY && !process.env.MEDIA_TICKET_SECRET) {
+  console.error("Missing APP_CLIENT_KEY (or MEDIA_TICKET_SECRET): playback tickets can't be verified without it.");
+  process.exit(1);
+}
+
 const PORT = Number(process.env.PORT || fileEnv.PORT || 8788);
 
 function applyCors(res, headers = {}) {

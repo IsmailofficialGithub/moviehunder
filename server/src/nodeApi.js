@@ -11,6 +11,7 @@ import {
   handleSignup,
   handleLogin,
   handleLogout,
+  handleExchangeCode,
   handleRefresh,
   handleVerifyEmail,
   handleResendVerification,
@@ -130,6 +131,9 @@ export async function handleNodeApi(request, opts = {}) {
   }
   if (p === "/api/auth/login" && method === "POST") {
     return fromHandler(await handleLogin(request));
+  }
+  if (p === "/api/auth/exchange" && method === "POST") {
+    return fromHandler(await handleExchangeCode(request));
   }
   if (p === "/api/auth/logout" && method === "POST") {
     return fromHandler(await handleLogout(request));

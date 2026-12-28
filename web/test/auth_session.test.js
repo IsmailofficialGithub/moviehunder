@@ -65,7 +65,8 @@ test("Mobile account screen deduplicates auth params and prevents loop", () => {
   const content = fs.readFileSync(mobileAccountPath, "utf8");
 
   assert.match(content, /handledAuthRef/);
-  assert.match(content, /router\.setParams/);
+  assert.match(content, /if \(handledAuthRef\.current\) return/);
+  assert.match(content, /router\.replace\("\/account"\)/, "must drop the auth params from the URL");
 });
 
 test("Frontend shields backend origin and proxies auth/sync endpoints same-origin", () => {

@@ -2,6 +2,7 @@
 // Redirects video requests directly to upstream CDN or relay to consume 0 Vercel bandwidth
 import { NextResponse } from "next/server";
 import { verifyPlaybackTicket } from "../../../lib/mediaSecurity";
+import { isOwnSiteUrl } from "../../../lib/requestOrigin";
 import { getPlayRelayBase, mediaTicketUrl } from "../../../lib/config";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +15,8 @@ async function handleMedia(request) {
     const origin = request.headers.get("origin") || "";
     const referer = request.headers.get("referer") || "";
     const secFetchSite = request.headers.get("sec-fetch-site") || "";
-    const allowed = ["offstream.co", "localhost", "127.0.0.1"];
-    const isAllowedOrigin = !origin || allowed.some((h) => origin.includes(h));
-    const isAllowedReferer = !referer || allowed.some((h) => referer.includes(h));
+    const isAllowedOrigin = !origin || isOwnSiteUrl(origin);
+    const isAllowedReferer = !referer || isOwnSiteUrl(referer);
 
     if (secFetchSite === "cross-site" || !isAllowedOrigin || !isAllowedReferer) {
       return NextResponse.json(

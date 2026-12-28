@@ -55,7 +55,7 @@ test("Auth redirects navigate to /profiles upon registration and callback", () =
   const callbackSrc = fs.readFileSync(callbackPath, "utf8");
   assert.match(
     callbackSrc,
-    /router\.replace\(["']\/profiles["']\)/,
+    /:\s*["']\/profiles["'];[\s\S]*?router\.replace\(dest\)/,
     "OAuth callback must redirect user to /profiles"
   );
 });
