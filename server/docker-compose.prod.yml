@@ -1,0 +1,61 @@
+# Production backend (api.offstream.co). Deployed by scripts/deploy-release.sh.
+# Postgres and Redis are NOT here: they run from docker-compose.postgres.yml and keep their own data.
+# Host networking keeps the ports nginx already uses, the database on 127.0.0.1, and voice over UDP.
+name: moviehunter-backend
+
+x-service: &service
+  image: moviehunter-server:${RELEASE:?set RELEASE to the image tag}
+  network_mode: host
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 10s
+  volumes:
+    - ./.env:/app/.env:ro
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-health: &health
+  interval: 15s
+  timeout: 5s
+  retries: 4
+  start_period: 40s
+
+services:
+  api:
+    <<: *service
+    container_name: moviehunter-api
+    command: ["node", "scripts/start-api.mjs"]
+    environment:
+      WRANGLER_SEND_METRICS: "false"
+    mem_limit: 1800m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api',{headers:{Origin:'https://offstream.co'}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  relay:
+    <<: *service
+    container_name: moviehunter-relay
+    command: ["node", "play-relay.mjs"]
+    mem_limit: 700m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health',{headers:{Origin:'https://offstream.co'}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  party:
+    <<: *service
+    container_name: moviehunter-party
+    command: ["node", "party/party-server.mjs"]
+    mem_limit: 500m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PARTY_PORT||8790)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  # Finds play links with a headless browser. Optional: without it the API uses its older path.
+  mb:
+    <<: *service
+    image: moviehunter-browser:${RELEASE}
+    container_name: moviehunter-mb
+    mem_limit: 700m

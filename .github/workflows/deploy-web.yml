@@ -1,6 +1,6 @@
 name: Deploy Website
 
-# offstream.co runs on our own server (Next.js under PM2, behind nginx + Cloudflare).
+# offstream.co runs on our own server (Next.js in Docker, behind nginx + Cloudflare).
 on:
   push:
     branches:

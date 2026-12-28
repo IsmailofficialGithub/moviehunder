@@ -1,0 +1,29 @@
+# Production website (offstream.co, behind nginx on 127.0.0.1:3030). Deployed by scripts/deploy-web.sh.
+name: moviehunter-web
+
+services:
+  web:
+    image: moviehunter-web:${RELEASE:?set RELEASE to the image tag}
+    container_name: moviehunter-web
+    network_mode: host
+    restart: unless-stopped
+    init: true
+    environment:
+      PORT: "3030"
+      HOSTNAME: 127.0.0.1
+    volumes:
+      - ./.env.production.local:/app/.env.production.local:ro
+      # Reward claims from before accounts stored them
+      - ./.data:/app/.data:ro
+    mem_limit: 1500m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3030/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
