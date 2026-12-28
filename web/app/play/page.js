@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { preconnect } from "react-dom";
 import PlayClient from "./PlayClient";
-import { MaintenanceGate } from "../../components/Maintenance";
 import { getPlayRelayBase } from "../../lib/config";
 
 export const metadata = {
@@ -19,10 +18,8 @@ export default function PlayPage() {
     if (relay.protocol === "https:") preconnect(relay.origin);
   } catch {}
   return (
-    <MaintenanceGate>
-      <Suspense fallback={<main style={{ padding: 24 }}>Loading player…</main>}>
-        <PlayClient />
-      </Suspense>
-    </MaintenanceGate>
+    <Suspense fallback={<main style={{ padding: 24 }}>Loading player…</main>}>
+      <PlayClient />
+    </Suspense>
   );
 }

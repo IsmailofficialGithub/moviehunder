@@ -1,4 +1,3 @@
-import { MaintenanceGate } from "../../../components/Maintenance";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -250,9 +249,7 @@ export default async function TitlePage({ params }) {
           <ChevronLeft size={16} strokeWidth={2.4} />
           <span>Back</span>
         </Link>
-        <MaintenanceGate title={name} poster={poster}>
-          <DetailClient slug={slug} detail={detail} episodes={episodes} />
-        </MaintenanceGate>
+        <DetailClient slug={slug} detail={detail} episodes={episodes} />
       </main>
     );
   } catch {

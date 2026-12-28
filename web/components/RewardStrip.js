@@ -1,30 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, Gift } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { useRewards } from "./RewardProvider";
 import { claimReward } from "../lib/reward";
-import { MAINTENANCE_ENDS_AT, isMaintenance } from "../lib/maintenance";
-import styles from "./Maintenance.module.css";
+import styles from "./RewardStrip.module.css";
 
-// Milliseconds left; null until mounted, so server and browser render the same markup.
-function useTimeLeft() {
-  const [left, setLeft] = useState(() => (isMaintenance() ? null : 0));
-  useEffect(() => {
-    if (!isMaintenance()) {
-      setLeft(0);
-      return;
-    }
-    const tick = () => setLeft(Math.max(0, MAINTENANCE_ENDS_AT - Date.now()));
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, []);
-  return left;
-}
+// The gift is for accounts created before this moment. Same as REOPEN_AT in server/src/rewards.js.
+const JOIN_BEFORE = Date.UTC(2026, 11, 31, 10, 0, 0);
 
 function useReward() {
   const { user, isSignedIn, loading } = useAuth();
@@ -33,7 +18,10 @@ function useReward() {
   const pathname = usePathname();
   const [state, setState] = useState("idle"); // idle | busy | error
   const [fresh, setFresh] = useState(false); // claimed just now, so play the reveal
+  const [joinOpen, setJoinOpen] = useState(true);
   const started = useRef(false);
+
+  useEffect(() => setJoinOpen(Date.now() < JOIN_BEFORE), []);
 
   const claim = useCallback(async () => {
     setState("busy");
@@ -75,22 +63,11 @@ function useReward() {
     claimedAt: reward?.claimedAt,
     owner,
     onClaim,
-    isSignedIn,
+    // Guests can still join in time; members see it if they have the gift or can take it.
+    available: isSignedIn ? Boolean(reward?.claimed || reward?.canClaim) : joinOpen,
     disabled: loading || state === "busy",
   };
 }
-
-function split(ms) {
-  const s = Math.floor((ms || 0) / 1000);
-  return [
-    ["days", Math.floor(s / 86400)],
-    ["hours", Math.floor(s / 3600) % 24],
-    ["min", Math.floor(s / 60) % 60],
-    ["sec", s % 60],
-  ];
-}
-
-const two = (n) => String(n).padStart(2, "0");
 
 const CONFETTI = Array.from({ length: 28 }, (_, i) => {
   const angle = (i / 28) * Math.PI * 2;
@@ -104,14 +81,14 @@ const CONFETTI = Array.from({ length: 28 }, (_, i) => {
   };
 });
 
-function RewardCard({ claimed, fresh, busy, owner, claimedAt }) {
+function RewardCard({ claimed, fresh, owner, claimedAt }) {
   const date = claimedAt
     ? new Date(claimedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
     : "";
   return (
     <div className={styles.stage}>
       <div
-        className={`${styles.card} ${claimed ? styles.flipped : ""} ${fresh ? styles.fresh : ""} ${busy ? styles.busy : ""}`}
+        className={`${styles.card} ${claimed ? styles.flipped : ""} ${fresh ? styles.fresh : ""}`}
       >
         <div className={`${styles.face} ${styles.front}`} aria-hidden={claimed}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -160,9 +137,8 @@ function GiftList() {
 }
 
 // Slim line for the home page. Claiming here opens the card in a dialog.
-export function MaintenanceStrip() {
-  const left = useTimeLeft();
-  const { state, fresh, claimedAt, owner, onClaim, disabled } = useReward();
+export default function RewardStrip() {
+  const { state, fresh, claimedAt, owner, onClaim, available, disabled } = useReward();
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
 
@@ -174,16 +150,13 @@ export function MaintenanceStrip() {
     if (fresh) show();
   }, [fresh, show]);
 
-  if (left === 0) return null;
-  const [d, h, m, s] = split(left).map(([, v]) => v);
+  if (!available) return null;
 
   return (
-    <section className={styles.strip} aria-label="Maintenance notice">
+    <section className={styles.strip} aria-label="Founding Member gift">
       <p className={styles.stripText}>
-        <strong>Under maintenance</strong>
-        <span className={styles.stripTime}>
-          {left === null ? "Back in 3 days" : `Back in ${d}d ${two(h)}:${two(m)}:${two(s)}`}
-        </span>
+        <strong>Founding Member gift</strong>
+        <span className={styles.stripNote}>Badge, gold theme and 30 days ad-free</span>
       </p>
       {state === "claimed" ? (
         <button type="button" className={styles.stripBtn} onClick={show}>
@@ -215,63 +188,4 @@ export function MaintenanceStrip() {
       </dialog>
     </section>
   );
-}
-
-function MaintenanceScreen({ left, title, poster }) {
-  const { state, fresh, claimedAt, owner, onClaim, isSignedIn, disabled } = useReward();
-  const claimed = state === "claimed";
-
-  return (
-    <section className={`${styles.screen} ${title ? "" : styles.full}`} aria-label="Maintenance notice">
-      {poster ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.backdrop} src={poster} alt="" />
-      ) : null}
-      <div className={styles.inner}>
-        <div className={styles.copy}>
-          <h1 className={styles.heading}>We&rsquo;ll be right back</h1>
-          <p className={styles.lead}>
-            {title ? <strong>{title}</strong> : "This video"} is closed while we work on something great. Every movie
-            and series opens again when the timer ends.
-          </p>
-          <div className={styles.clock} role="timer" aria-label="Time until videos reopen">
-            {split(left).map(([label, value]) => (
-              <div key={label} className={styles.unit}>
-                <span className={styles.num}>{left === null ? "--" : two(value)}</span>
-                <span className={styles.label}>{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.rewardCol}>
-          <RewardCard claimed={claimed} fresh={fresh} busy={state === "busy"} owner={owner} claimedAt={claimedAt} />
-          <p className={styles.note} role="status">
-            {claimed
-              ? "Saved to your account. Thank you for your trust."
-              : state === "error"
-                ? "That didn’t work. Please try again."
-                : "A thank-you gift for waiting with us."}
-          </p>
-          <GiftList />
-          {claimed ? (
-            <Link className={styles.cta} href="/settings">
-              See your gift
-            </Link>
-          ) : (
-            <button type="button" className={styles.cta} onClick={onClaim} disabled={disabled}>
-              {state === "busy" ? "Claiming…" : isSignedIn ? "Claim my reward" : "Sign up and claim"}
-            </button>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// Shows the maintenance screen in place of the page until the timer ends.
-export function MaintenanceGate({ title, poster, children }) {
-  const left = useTimeLeft();
-  if (left === 0) return children;
-  return <MaintenanceScreen left={left} title={title} poster={poster} />;
 }

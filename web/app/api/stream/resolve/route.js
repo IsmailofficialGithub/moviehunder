@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getApiBase, getPlayRelayBase, mediaTicketUrl } from "../../../../lib/config";
 import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
 import { isOwnSiteUrl } from "../../../../lib/requestOrigin";
-import { isMaintenance, isNoticeClip } from "../../../../lib/maintenance";
+import { isNoticeClip } from "../../../../lib/noticeClip";
 import { resolveServer2Streams } from "../../../../lib/server2Resolver";
 import { resolvePrimaryStreams } from "../../../../lib/cueboxResolver";
 
@@ -15,12 +15,6 @@ const serverCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export async function GET(request) {
-  if (isMaintenance()) {
-    return NextResponse.json(
-      { ok: false, error: "We’re under maintenance. Videos will be back soon." },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
-    );
-  }
   try {
     const url = new URL(request.url);
     let subjectId = url.searchParams.get("subjectId");
