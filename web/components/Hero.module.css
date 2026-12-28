@@ -639,7 +639,7 @@
   position: absolute;
   inset: 0 0 auto;
   z-index: 3;
-  height: 32px;
-  background: url("/winter/snowcap.svg") repeat-x 0 0;
+  height: 46px;
+  background: url("/winter/snowcap.svg") 0 0 / 1200px 46px repeat-x;
   pointer-events: none;
 }

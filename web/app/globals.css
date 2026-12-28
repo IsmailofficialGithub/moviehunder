@@ -65,7 +65,7 @@
   --panel: #122335;
   --panel-soft: #193047;
   --line: #24405a;
-  --muted: #9fb6ca;
+  --muted: #bacfdf;
   --primary: #0a4670;
   --secondary: #a9def8;
   --accent: #11639b;
@@ -89,7 +89,10 @@
 }
 
 :root[data-season="winter"]:not([data-theme="gold"]) {
-  background: linear-gradient(180deg, #0f3049 0, #0a1d2e 340px, var(--bg) 760px);
+  background:
+    radial-gradient(70% 45% at 22% 0%, rgba(120, 214, 238, 0.3), transparent 70%),
+    radial-gradient(60% 40% at 82% 4%, rgba(92, 160, 230, 0.28), transparent 70%),
+    linear-gradient(180deg, #14405f 0%, #0f3049 45%, #123a55 100%);
 }
 
 /* Let the falling snow, drawn just above the page background, show through. */

@@ -12,7 +12,7 @@ import styles from "./CatalogRows.module.css";
 /** Fewer cards = fewer decoded images in memory */
 const MAX_PER_ROW = 24;
 
-export default function CatalogRows({ sections = [], showHero = true }) {
+export default function CatalogRows({ sections = [], showHero = true, afterHero = null }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const usable = sections.filter((s) => s.movies?.length);
   if (!usable.length) {
@@ -35,6 +35,7 @@ export default function CatalogRows({ sections = [], showHero = true }) {
   return (
     <div>
       {showHero && bannerItems.length ? <Hero items={bannerItems} /> : null}
+      {afterHero}
       {showHero && categories.length > 2 ? (
         <nav className={styles.categoryBar} aria-label="Filter categories">
           {categories.map((cat) => (

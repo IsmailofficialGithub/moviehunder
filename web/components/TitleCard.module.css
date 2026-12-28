@@ -245,3 +245,33 @@
     transform: rotate(360deg);
   }
 }
+
+/* Winter: snow lying on every poster, a different piece on each */
+:global(:root[data-season="winter"]) .posterWrap::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 20px;
+  background: url("/winter/snowcap.svg") 0 0 / 560px 20px repeat-x;
+  pointer-events: none;
+}
+
+:global(:root[data-season="winter"]) .card:nth-child(3n + 1) .posterWrap::before {
+  background-position-x: -190px;
+}
+
+:global(:root[data-season="winter"]) .card:nth-child(4n + 2) .posterWrap::before {
+  background-position-x: -330px;
+}
+
+:global(:root[data-season="winter"]) .card:nth-child(5n + 3) .posterWrap::before {
+  background-position-x: -455px;
+}
+
+/* Language and rank labels sit below the snow. */
+:global(:root[data-season="winter"]) .badge,
+:global(:root[data-season="winter"]) .hindiBadge,
+:global(:root[data-season="winter"]) .rank {
+  margin-top: 14px;
+}

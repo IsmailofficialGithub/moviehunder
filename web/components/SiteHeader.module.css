@@ -1180,3 +1180,24 @@
   color: #fff;
   background: linear-gradient(135deg, var(--accent-vivid), var(--accent));
 }
+
+/* Winter: icicles hanging from the header */
+:global(:root[data-season="winter"]) .topbar {
+  border-bottom-color: rgba(var(--tint), 0.5);
+}
+
+:global(:root[data-season="winter"]) .topbar:not(.topbarPlay)::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 40px;
+  background: url("/winter/icicles.svg") 0 0 / 711px 40px repeat-x;
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  :global(:root[data-season="winter"]) .topbar:not(.topbarPlay)::after {
+    height: 26px;
+    background-size: 462px 26px;
+  }
+}
