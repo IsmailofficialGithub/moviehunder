@@ -2,6 +2,7 @@ import "../../../../lib/network.js";
 import { NextResponse } from "next/server";
 import { getApiBase, getPlayRelayBase, mediaTicketUrl } from "../../../../lib/config";
 import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
+import { isMaintenance, isNoticeClip } from "../../../../lib/maintenance";
 import { resolveServer2Streams } from "../../../../lib/server2Resolver";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,12 @@ const serverCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export async function GET(request) {
+  if (isMaintenance()) {
+    return NextResponse.json(
+      { ok: false, error: "We’re under maintenance. Videos will be back soon." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
   try {
     const url = new URL(request.url);
     let subjectId = url.searchParams.get("subjectId");
@@ -100,7 +107,8 @@ export async function GET(request) {
           }).then(async (r) => {
             if (!r.ok) throw new Error("relay failed");
             const d = await r.json();
-            if (Array.isArray(d.sources) && d.sources.length > 0) {
+            d.sources = (d.sources || []).filter((s) => s?.url && !isNoticeClip(s.url));
+            if (d.sources.length > 0) {
               return { data: d, via: "relay", streamDomain: d.stream_domain || "relay" };
             }
             throw new Error("relay no sources");
@@ -115,7 +123,8 @@ export async function GET(request) {
         }).then(async (r) => {
           if (!r.ok) throw new Error("api failed");
           const d = await r.json();
-          if (Array.isArray(d.sources) && d.sources.length > 0) {
+          d.sources = (d.sources || []).filter((s) => s?.url && !isNoticeClip(s.url));
+          if (d.sources.length > 0) {
             return { data: d, via: "worker", streamDomain: d.stream_domain || "worker" };
           }
           throw new Error("api no sources");

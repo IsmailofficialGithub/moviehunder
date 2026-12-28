@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import PartyRoomClient from "./PartyRoomClient";
+import { MaintenanceGate } from "../../../components/Maintenance";
 
 export const metadata = {
   title: "Watch party · Offstream",
@@ -8,8 +9,10 @@ export const metadata = {
 
 export default function PartyRoomPage() {
   return (
-    <Suspense fallback={<main style={{ padding: 24 }}>Joining the party…</main>}>
-      <PartyRoomClient />
-    </Suspense>
+    <MaintenanceGate>
+      <Suspense fallback={<main style={{ padding: 24 }}>Joining the party…</main>}>
+        <PartyRoomClient />
+      </Suspense>
+    </MaintenanceGate>
   );
 }

@@ -30,12 +30,17 @@ async function getUser(request) {
   return (await res.json())?.user || null;
 }
 
-async function hasClaimed(userId) {
+async function findClaim(userId) {
   const text = await fs.readFile(FILE, "utf8").catch((err) => {
     if (err.code === "ENOENT") return "";
     throw err;
   });
-  return text.split("\n").some((line) => line && JSON.parse(line).userId === userId);
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const row = JSON.parse(line);
+    if (row.userId === userId) return row;
+  }
+  return null;
 }
 
 async function handle(request, save) {
@@ -43,18 +48,23 @@ async function handle(request, save) {
     const user = await getUser(request);
     if (!user?.id) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
     const userId = String(user.id);
-    if (!save) return NextResponse.json({ claimed: await hasClaimed(userId) });
+    if (!save) {
+      const row = await findClaim(userId);
+      return NextResponse.json({ claimed: Boolean(row), claimedAt: row?.claimedAt || null });
+    }
 
     // One at a time, so a double click can't store two claims.
     const job = queue.then(async () => {
-      if (await hasClaimed(userId)) return;
+      const existing = await findClaim(userId);
+      if (existing) return existing;
       await fs.mkdir(path.dirname(FILE), { recursive: true, mode: 0o700 });
       const row = { userId, email: user.email, claimedAt: new Date().toISOString() };
       await fs.appendFile(FILE, `${JSON.stringify(row)}\n`, { mode: 0o600 });
+      return row;
     });
     queue = job.catch(() => {});
-    await job;
-    return NextResponse.json({ claimed: true });
+    const row = await job;
+    return NextResponse.json({ claimed: true, claimedAt: row.claimedAt });
   } catch (err) {
     console.error("reward claim failed:", err?.message);
     return NextResponse.json({ error: "Try again in a moment" }, { status: 502 });
