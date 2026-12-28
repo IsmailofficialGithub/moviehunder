@@ -257,6 +257,16 @@ export default function PlayClient({ party = null } = {}) {
   const selectedAudioLang = audioChoice.key === audioKey ? audioChoice.lang : initialLang;
   const setSelectedAudioLang = (lang) => setAudioChoice({ key: audioKey, lang });
   const [availableDubs, setAvailableDubs] = useState([]);
+  const [dubAudioUrl, setDubAudioUrl] = useState("");
+  const [dubAudioOffset, setDubAudioOffset] = useState(0);
+  const [activeDubId, setActiveDubId] = useState("");
+  const [dubLoading, setDubLoading] = useState(false);
+
+  useEffect(() => {
+    setDubAudioUrl("");
+    setActiveDubId("");
+    setDubAudioOffset(0);
+  }, [subjectId, detailPath, se, ep]);
   const [formatMode, setFormatMode] = useState("dash"); // "dash" | "mp4"
   const [streamMeta, setStreamMeta] = useState(null);
   const [selectedQuality, setSelectedQuality] = useState(0);
@@ -265,6 +275,44 @@ export default function PlayClient({ party = null } = {}) {
   const [downloadOpen, setDownloadOpen] = useState(false);
   const closeDownload = useCallback(() => setDownloadOpen(false), []);
   const [activeServer, setActiveServer] = useState(initialServer);
+  const [selectedEmbedId, setSelectedEmbedId] = useState("vidcore");
+  const [failedServers, setFailedServers] = useState([]);
+  const serverLabel = (id) => (id === "2" ? "Server 2" : "Server 1");
+  const visibleServers = ["1", "2"].filter((id) => !failedServers.includes(id));
+
+  useEffect(() => {
+    setFailedServers([]);
+    if (!subjectId && !detailPath) return;
+    let cancelled = false;
+    // Probe other server in background so dead/unavailable servers are hidden from the UI
+    ["1", "2"]
+      .filter((id) => id !== initialServer)
+      .forEach((id) => {
+        const q = new URLSearchParams({
+          subjectId: String(subjectId || detailPath),
+          detailPath: String(detailPath || subjectId),
+          se: String(se || "0"),
+          ep: String(ep || "0"),
+          server: id,
+          title: String(title || ""),
+          lang: String(requestedLang || ""),
+        });
+        fetch(`/api/stream/resolve?${q.toString()}`, { signal: AbortSignal.timeout(18000) })
+          .then(async (r) => {
+            if (!r.ok) throw new Error("not ok");
+            const d = await r.json();
+            if (!d?.ok || !Array.isArray(d.sources) || !d.sources.length) throw new Error("empty");
+          })
+          .catch(() => {
+            if (!cancelled) {
+              setFailedServers((prev) => (prev.includes(id) ? prev : [...prev, id]));
+            }
+          });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [subjectId, detailPath, se, ep, initialServer]);
   const [availableAudioLanguages, setAvailableAudioLanguages] = useState([]);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportCategory, setReportCategory] = useState("buffering");
@@ -336,14 +384,14 @@ export default function PlayClient({ party = null } = {}) {
             : Promise.resolve(null);
         const searchPromise = queryTerm
           ? searchTitles(queryTerm)
-              .then((searchRes) => {
-                const matching = (searchRes?.movies || []).filter((m) => {
-                  const mRoot = getRootTitle(m.name, m.slug).toLowerCase();
-                  return mRoot === rootClean || mRoot.includes(rootClean) || rootClean.includes(mRoot);
-                });
-                return { searchRes, matching };
-              })
-              .catch(() => null)
+            .then((searchRes) => {
+              const matching = (searchRes?.movies || []).filter((m) => {
+                const mRoot = getRootTitle(m.name, m.slug).toLowerCase();
+                return mRoot === rootClean || mRoot.includes(rootClean) || rootClean.includes(mRoot);
+              });
+              return { searchRes, matching };
+            })
+            .catch(() => null)
           : Promise.resolve(null);
 
         // Other language versions fill in whenever the search finishes.
@@ -539,48 +587,96 @@ export default function PlayClient({ party = null } = {}) {
   );
 
   const activeAudioOptionId = useMemo(() => {
+    if (activeDubId) return `dub_${activeDubId}`;
+    const matchedDub = availableDubs.find((d) => d.slug === detailPath || (d.subjectId && d.subjectId === subjectId));
+    if (matchedDub) return `dub_${matchedDub.slug}`;
     if (activeServer === "2") return "audio_2";
-    if (activeServer === "1") return "audio_1";
-    return combinedAudioOptions[0]?.id || "audio_1";
-  }, [activeServer, combinedAudioOptions]);
+    return combinedAudioOptions[0]?.id || "audio_original";
+  }, [activeDubId, activeServer, availableDubs, detailPath, subjectId, combinedAudioOptions]);
 
   const currentLanguageTag = useMemo(() => {
-    return activeServer === "2" ? "Server 2" : currentLang;
-  }, [activeServer, currentLang]);
+    const opt = combinedAudioOptions.find((o) => o.id === activeAudioOptionId);
+    return opt?.label || (activeServer === "2" ? "Server 2" : currentLang);
+  }, [activeAudioOptionId, activeServer, combinedAudioOptions, currentLang]);
 
-  const handleAudioOptionChange = (optId) => {
-    if (optId === activeAudioOptionId || isSwitching) return;
+  const handleAudioOptionChange = async (optId) => {
+    if (optId === activeAudioOptionId || isSwitching || dubLoading) return;
     const opt = combinedAudioOptions.find((o) => o.id === optId);
     if (!opt) return;
 
+    // Switching back to original audio clears any muxed external dub track
+    if (!opt.dub) {
+      setDubAudioUrl("");
+      setActiveDubId("");
+      setDubAudioOffset(0);
+      if (opt.server !== activeServer) {
+        startSwitching();
+        setActiveServer(opt.server);
+      }
+      setSelectedAudioLang(opt.label);
+      return;
+    }
+
+    // Keep Server 1's 1080p/4K video playing and overlay the dub's audio track (smallest file)
+    if (activeServer === "0" && streamMeta?.sources?.length > 0) {
+      setDubLoading(true);
+      try {
+        const q = new URLSearchParams({
+          subjectId: String(opt.dub.subjectId || opt.dub.slug),
+          detailPath: String(opt.dub.slug || opt.dub.subjectId),
+          se: String(se || "0"),
+          ep: String(ep || "0"),
+          server: "1",
+          title: String(opt.dub.title || title),
+          lang: String(opt.dub.lang || ""),
+        });
+        const res = await fetch(`/api/stream/resolve?${q.toString()}`);
+        const data = res.ok ? await res.json() : null;
+        const sources = Array.isArray(data?.sources) ? data.sources : [];
+        if (sources.length > 0) {
+          // Pick lowest-height stream so the hidden dub wastes minimal video bandwidth
+          const lowest = [...sources].sort((a, b) => (a.height || 9999) - (b.height || 9999))[0];
+          const url = lowest?.direct_url || lowest?.url;
+          if (url) {
+            setDubAudioUrl(url);
+            setActiveDubId(opt.dub.slug);
+            setDubAudioOffset(0);
+            setSelectedAudioLang(opt.label);
+            setDubLoading(false);
+            return;
+          }
+        }
+      } catch { }
+      setDubLoading(false);
+    }
+
+    // Fallback: switch directly to the dubbed version if primary video isn't active or resolve failed
     startSwitching();
     setActiveServer(opt.server);
     if (!opt.dub) setSelectedAudioLang(opt.server === "1" ? "Audio 1" : "Audio 2");
 
-    if (opt.dub) {
-      const targetSlug = opt.dub.slug;
-      const targetSub = opt.dub.subjectId;
-      if ((targetSlug && targetSlug !== detailPath) || (targetSub && targetSub !== subjectId)) {
-        const dubTarget = {
+    const targetSlug = opt.dub.slug;
+    const targetSub = opt.dub.subjectId;
+    if ((targetSlug && targetSlug !== detailPath) || (targetSub && targetSub !== subjectId)) {
+      const dubTarget = {
+        subjectId: targetSub || subjectId,
+        detailPath: targetSlug || detailPath,
+        se,
+        ep,
+        title: opt.dub.title || title,
+        poster: opt.dub.poster || poster,
+      };
+      if (partyNavigate(dubTarget)) return;
+      router.push(
+        `/play?${playQuery({
           subjectId: targetSub || subjectId,
           detailPath: targetSlug || detailPath,
           se,
           ep,
           title: opt.dub.title || title,
           poster: opt.dub.poster || poster,
-        };
-        if (partyNavigate(dubTarget)) return;
-        router.push(
-          `/play?${playQuery({
-            subjectId: targetSub || subjectId,
-            detailPath: targetSlug || detailPath,
-            se,
-            ep,
-            title: opt.dub.title || title,
-            poster: opt.dub.poster || poster,
-          })}`
-        );
-      }
+        })}&lang=${encodeURIComponent(opt.dub.lang || "")}&server=1`
+      );
     }
   };
 
@@ -768,30 +864,24 @@ export default function PlayClient({ party = null } = {}) {
     <div className={styles.panelCard}>
       <div className={styles.panelHeaderRow}>
         <span className={styles.panelTitle}>Stream Quality</span>
-        <span className={styles.countBadge}>{streamMeta?.host || (activeServer === "2" ? "Server 2" : "Server 1")}</span>
+        <span className={styles.countBadge}>{streamMeta?.host || serverLabel(activeServer)}</span>
       </div>
 
       <div className={styles.settingRow}>
         <span className={styles.settingLabel}>Server</span>
         <div className={styles.serverToggleRow}>
-          <button
-            type="button"
-            className={`${styles.serverToggleBtn} ${activeServer === "1" ? styles.serverToggleBtnActive : ""}`}
-            onClick={() => handleServerChange("1")}
-            disabled={isSwitching}
-          >
-            {isSwitching && activeServer === "1" && <Loader2 size={12} className={styles.spinnerIcon} />}
-            <span>Server 1</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.serverToggleBtn} ${activeServer === "2" ? styles.serverToggleBtnActive : ""}`}
-            onClick={() => handleServerChange("2")}
-            disabled={isSwitching}
-          >
-            {isSwitching && activeServer === "2" && <Loader2 size={12} className={styles.spinnerIcon} />}
-            <span>Server 2</span>
-          </button>
+          {visibleServers.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`${styles.serverToggleBtn} ${activeServer === id ? styles.serverToggleBtnActive : ""}`}
+              onClick={() => handleServerChange(id)}
+              disabled={isSwitching}
+            >
+              {isSwitching && activeServer === id && <Loader2 size={12} className={styles.spinnerIcon} />}
+              <span>{serverLabel(id)}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -818,9 +908,8 @@ export default function PlayClient({ party = null } = {}) {
                 <button
                   key={s.id || s.url || idx}
                   type="button"
-                  className={`${styles.streamSourceBtn} ${
-                    isSelected ? styles.streamSourceBtnActive : ""
-                  }`}
+                  className={`${styles.streamSourceBtn} ${isSelected ? styles.streamSourceBtnActive : ""
+                    }`}
                   onClick={() => {
                     setAutoQuality(false);
                     setSelectedQuality(idx);
@@ -883,17 +972,27 @@ export default function PlayClient({ party = null } = {}) {
             {isSwitching && <Loader2 size={12} className={styles.spinnerIcon} />}
           </div>
         )}
+        {dubAudioUrl ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12, color: "rgba(255,255,255,0.75)" }}>
+            <span>Sync: {dubAudioOffset >= 0 ? `+${dubAudioOffset.toFixed(1)}s` : `${dubAudioOffset.toFixed(1)}s`}</span>
+            <button type="button" className={styles.serverToggleBtn} onClick={() => setDubAudioOffset((v) => +(v - 0.5).toFixed(1))}>-0.5s</button>
+            <button type="button" className={styles.serverToggleBtn} onClick={() => setDubAudioOffset(0)}>0s</button>
+            <button type="button" className={styles.serverToggleBtn} onClick={() => setDubAudioOffset((v) => +(v + 0.5).toFixed(1))}>+0.5s</button>
+          </div>
+        ) : null}
       </div>
 
       <div className={styles.formatRow}>
         <div className={styles.formatInfo}>
           <span className={styles.settingLabel}>Format</span>
           <span className={styles.formatDesc}>
-            {activeServer === "2"
-              ? "Direct CDN Stream (MP4)"
-              : streamMeta?.sources?.[0]?.format
-                ? `Secure Native (${streamMeta.sources[0].format})`
-                : "High Efficiency Native"}
+            {activeServer === "0"
+              ? "High Efficiency HLS (Ad-Free)"
+              : activeServer === "2"
+                ? "Direct CDN Stream (MP4)"
+                : streamMeta?.sources?.[0]?.format
+                  ? `Secure Native (${streamMeta.sources[0].format})`
+                  : "High Efficiency Native"}
           </span>
         </div>
       </div>
@@ -1224,20 +1323,34 @@ export default function PlayClient({ party = null } = {}) {
                   onPrevEpisode={() => goTo(prevEpisode)}
                   onNextEpisode={() => goTo(nextEpisode)}
                   server={activeServer}
+                  embedId={selectedEmbedId}
+                  externalAudioUrl={dubAudioUrl}
+                  externalAudioOffset={dubAudioOffset}
                   partyMode={party ? party.role : null}
                   onActiveVideo={party?.onActiveVideo || null}
                   partyStartPosition={party?.getStartPosition || null}
                   onStatusChange={(st) => {
                     if (st === "loading") {
                       startSwitching();
-                    } else if (st === "ready" || st === "error") {
+                    } else if (st === "ready") {
                       stopSwitching();
+                    } else if (st === "error") {
+                      stopSwitching();
+                      setFailedServers((prev) => (prev.includes(activeServer) ? prev : [...prev, activeServer]));
+                      const nextSrv = ["1", "2"].find((id) => id !== activeServer && !failedServers.includes(id));
+                      if (nextSrv) setActiveServer(nextSrv);
                     }
                   }}
                   onStreamMeta={(meta) => {
                     setStreamMeta(meta);
-                    if (meta?.host === "Server 2") setActiveServer("2");
-                    else if (meta?.host === "Server 1" && activeServer !== "2") setActiveServer("1");
+                    const actualServer =
+                      meta?.via === "fallback" || meta?.host === "Server 2"
+                        ? "2"
+                        : "1";
+                    if (actualServer !== activeServer) {
+                      setFailedServers((prev) => (prev.includes(activeServer) ? prev : [...prev, activeServer]));
+                      setActiveServer(actualServer);
+                    }
                   }}
                   qualityIndex={selectedQuality}
                   onQualityChange={(q) => setSelectedQuality(q)}

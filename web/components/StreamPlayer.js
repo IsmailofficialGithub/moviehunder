@@ -197,8 +197,8 @@ function FullscreenPortal({ children }) {
     const sync = () => {
       setTarget(
         document.fullscreenElement ||
-          document.webkitFullscreenElement ||
-          document.body
+        document.webkitFullscreenElement ||
+        document.body
       );
     };
     sync();
@@ -233,7 +233,10 @@ export default function StreamPlayer({
   onAutoQualityChange: externalOnAutoQualityChange = null,
   audioLanguage = "Original",
   onAvailableAudioLanguages = null,
+  externalAudioUrl = "",
+  externalAudioOffset = 0,
   server = "1",
+  embedId = "",
   onStatusChange = null,
   // Watch party: role of this viewer ("HOST" | "COHOST" | "VIEWER") or null outside a party.
   partyMode = null,
@@ -244,6 +247,7 @@ export default function StreamPlayer({
 }) {
   const videoRefA = useRef(null);
   const videoRefB = useRef(null);
+  const dubAudioRef = useRef(null);
   const activeSlotRef = useRef("A");
   const [activeSlot, setActiveSlot] = useState("A");
   const videoRef = useRef(null);
@@ -261,6 +265,9 @@ export default function StreamPlayer({
   const fileInputRef = useRef(null);
   const [mounted, setMounted] = useState(false);
   const [sources, setSources] = useState([]);
+  const [embedUrl, setEmbedUrl] = useState("");
+  const [embeds, setEmbeds] = useState([]);
+  const activeEmbedUrl = (embedId && embeds.find((e) => e.id === embedId)?.url) || embedUrl;
   const [internalQualityIndex, setInternalQualityIndex] = useState(0);
   const qualityIndex = externalQualityIndex !== null ? externalQualityIndex : internalQualityIndex;
   const setQualityIndex = (idx) => {
@@ -341,9 +348,9 @@ export default function StreamPlayer({
           },
           body: JSON.stringify({ deviceId })
         });
-        
+
         const data = await res.json();
-        
+
         if (!res.ok && data.error) {
           if (isActive) setStreamBlockError(data.error);
           return;
@@ -382,7 +389,7 @@ export default function StreamPlayer({
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({ deviceId })
-        }).catch(() => {});
+        }).catch(() => { });
       }
     };
   }, [mounted, subjectId, se, ep]);
@@ -395,7 +402,7 @@ export default function StreamPlayer({
       const res = await fetch("/api/household/request-code", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ deviceId, accountId: "auto" }) 
+        body: JSON.stringify({ deviceId, accountId: "auto" })
       });
       if (res.ok) {
         setVerifyStatus("sent");
@@ -442,7 +449,7 @@ export default function StreamPlayer({
           setSubSettings((prev) => ({ ...prev, ...parsed }));
         }
       }
-    } catch {}
+    } catch { }
   }, []);
 
   const updateSubSetting = (key, val) => {
@@ -450,7 +457,7 @@ export default function StreamPlayer({
       const updated = { ...prev, [key]: val };
       try {
         localStorage.setItem(SUB_SETTINGS_KEY, JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
   };
@@ -487,7 +494,7 @@ export default function StreamPlayer({
         try {
           videoRef.current.pause();
           videoRef.current.currentTime = 0;
-        } catch {}
+        } catch { }
       }
     }
   }, [subjectId, se, ep]);
@@ -558,12 +565,12 @@ export default function StreamPlayer({
       e.target?.closest?.(
         `button, a, input, select, textarea, media-play-button, media-time-range, media-volume-range, media-playback-rate-button, media-fullscreen-button, media-mute-button, media-seek-backward-button, media-seek-forward-button, [role="button"], .${styles.controlsWrapper}, .${styles.centerNavBtn}, .${styles.centerOverlay}, .${styles.settingsPanel}, .${styles.subPanel}, .${styles.retry}`
       ) ||
-        path.some(
-          (el) =>
-            el.matches?.(
-              `button, a, input, select, textarea, media-play-button, media-time-range, media-volume-range, media-playback-rate-button, media-fullscreen-button, media-mute-button, media-seek-backward-button, media-seek-forward-button, [role="button"], .${styles.controlsWrapper}, .${styles.centerNavBtn}, .${styles.centerOverlay}, .${styles.settingsPanel}, .${styles.subPanel}, .${styles.retry}`
-            )
-        )
+      path.some(
+        (el) =>
+          el.matches?.(
+            `button, a, input, select, textarea, media-play-button, media-time-range, media-volume-range, media-playback-rate-button, media-fullscreen-button, media-mute-button, media-seek-backward-button, media-seek-forward-button, [role="button"], .${styles.controlsWrapper}, .${styles.centerNavBtn}, .${styles.centerOverlay}, .${styles.settingsPanel}, .${styles.subPanel}, .${styles.retry}`
+          )
+      )
     );
     if (isInteractive) return;
 
@@ -612,7 +619,7 @@ export default function StreamPlayer({
       setHold2xActive(true);
       videoRef.current.playbackRate = 2;
       if (videoRef.current.paused) {
-        videoRef.current.play().catch(() => {});
+        videoRef.current.play().catch(() => { });
       }
     }, 450);
 
@@ -663,7 +670,7 @@ export default function StreamPlayer({
         try {
           if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen?.();
           else v.webkitEnterFullscreen();
-        } catch {}
+        } catch { }
         return;
       }
     }
@@ -818,7 +825,7 @@ export default function StreamPlayer({
               const p = JSON.parse(stored);
               if (p?.id) pId = String(p.id);
             }
-          } catch {}
+          } catch { }
           const pPrefix = pId === "1" ? "" : `p${pId}_`;
           const mainKey = `history_${pPrefix}${subjectId}_${seStr}_${epStr}`;
           const timeKey = `history_time_${pPrefix}${subjectId}_${seStr}_${epStr}`;
@@ -840,7 +847,7 @@ export default function StreamPlayer({
                 (pId === "1" ? localStorage.getItem(`history_meta_${subjectId}`) : "{}") ||
                 "{}"
               );
-            } catch {}
+            } catch { }
             localStorage.setItem(
               metaKey,
               JSON.stringify({
@@ -875,8 +882,8 @@ export default function StreamPlayer({
 
           import("../lib/sync")
             .then((m) => m.syncPlaybackProgress?.(watchItem, { immediate: forcePos, profileId: pId }))
-            .catch(() => {});
-        } catch {}
+            .catch(() => { });
+        } catch { }
       }
       updateMediaSession({
         title: displayTitle,
@@ -887,7 +894,7 @@ export default function StreamPlayer({
         duration: Number.isFinite(video.duration) ? video.duration : undefined,
         position: video.currentTime || 0,
         onPlay: () => {
-          video.play().catch(() => {});
+          video.play().catch(() => { });
         },
         // Party followers: lock-screen / notification / headset controls must not pause or seek
         // (a no-op handler blocks the OS default; the room sync keeps them on the live point).
@@ -943,7 +950,7 @@ export default function StreamPlayer({
             v.pause();
             v.removeAttribute("src");
             v.load();
-          } catch {}
+          } catch { }
         }
       });
     };
@@ -998,7 +1005,7 @@ export default function StreamPlayer({
         setHold2xActive(true);
         video.playbackRate = 2;
         if (video.paused) {
-          video.play().catch(() => {});
+          video.play().catch(() => { });
         }
       }, 1000);
     };
@@ -1022,7 +1029,7 @@ export default function StreamPlayer({
         video.playbackRate = prevRateRef.current || 1;
       } else {
         if (video.paused) {
-          video.play().catch(() => {});
+          video.play().catch(() => { });
         } else {
           video.pause();
         }
@@ -1038,6 +1045,81 @@ export default function StreamPlayer({
     };
   }, [mounted]);
 
+  // Sync external dubbed audio track with active high-res <video> element
+  useEffect(() => {
+    const v = activeSlot === "A" ? videoRefA.current : videoRefB.current;
+    const a = dubAudioRef.current;
+    if (!v || !a) return;
+
+    if (!externalAudioUrl) {
+      a.pause();
+      a.removeAttribute("src");
+      v.muted = false;
+      return;
+    }
+
+    const targetTime = () => Math.max(0, (v.currentTime || 0) + Number(externalAudioOffset || 0));
+    const syncPlay = () => {
+      v.muted = true;
+      a.playbackRate = v.playbackRate || 1;
+      a.volume = Number.isFinite(v.volume) ? v.volume : 1;
+      const t = targetTime();
+      if (Math.abs((a.currentTime || 0) - t) > 0.35) {
+        try { a.currentTime = t; } catch { }
+      }
+      if (!v.paused && !v.ended) {
+        a.play().catch(() => { });
+      }
+    };
+    const syncPause = () => a.pause();
+    const syncSeek = () => {
+      try { a.currentTime = targetTime(); } catch { }
+    };
+    const syncRate = () => {
+      a.playbackRate = v.playbackRate || 1;
+    };
+    const syncVolume = () => {
+      a.volume = Number.isFinite(v.volume) ? v.volume : 1;
+      v.muted = true;
+    };
+
+    v.muted = true;
+    if (a.src !== externalAudioUrl) {
+      a.src = externalAudioUrl;
+      a.load();
+    }
+    syncPlay();
+
+    const driftTimer = setInterval(() => {
+      if (v.paused || v.ended || a.readyState < 2) return;
+      const diff = Math.abs((a.currentTime || 0) - targetTime());
+      if (diff > 0.35) {
+        try { a.currentTime = targetTime(); } catch { }
+      }
+    }, 800);
+
+    v.addEventListener("play", syncPlay);
+    v.addEventListener("playing", syncPlay);
+    v.addEventListener("pause", syncPause);
+    v.addEventListener("waiting", syncPause);
+    v.addEventListener("seeking", syncSeek);
+    v.addEventListener("seeked", syncSeek);
+    v.addEventListener("ratechange", syncRate);
+    v.addEventListener("volumechange", syncVolume);
+
+    return () => {
+      clearInterval(driftTimer);
+      v.removeEventListener("play", syncPlay);
+      v.removeEventListener("playing", syncPlay);
+      v.removeEventListener("pause", syncPause);
+      v.removeEventListener("waiting", syncPause);
+      v.removeEventListener("seeking", syncSeek);
+      v.removeEventListener("seeked", syncSeek);
+      v.removeEventListener("ratechange", syncRate);
+      v.removeEventListener("volumechange", syncVolume);
+    };
+  }, [externalAudioUrl, externalAudioOffset, activeSlot]);
+
   const load = useCallback(async () => {
     if (!subjectId || !detailPath) {
       setError("Missing subjectId or detail_path");
@@ -1046,6 +1128,8 @@ export default function StreamPlayer({
     }
     setStatus("loading");
     setError("");
+    setEmbedUrl("");
+    setEmbeds([]);
     videoRetryCount.current = 0;
     setActiveSubId("off");
     setCueText("");
@@ -1059,17 +1143,41 @@ export default function StreamPlayer({
         title,
         lang: audioLanguage,
       });
+      if (result.mode === "embed" && result.embedUrl) {
+        const list = Array.isArray(result.embeds) ? result.embeds : [];
+        const picked = (embedId && list.find((e) => e.id === embedId)) || list[0];
+        const activeUrl = picked?.url || result.embedUrl;
+        setEmbeds(list);
+        setEmbedUrl(activeUrl);
+        setSources([]);
+        setStatus("ready");
+        if (typeof onStreamMeta === "function") {
+          onStreamMeta({
+            host: result.host || process.env.NEXT_PUBLIC_PRIMARY_PROVIDER_NAME || "Primary",
+            mode: "embed",
+            embedUrl: activeUrl,
+            embeds: list,
+            sources: [],
+            via: result.via || "primary",
+          });
+        }
+        return;
+      }
       if (!result.sources.length) {
         throw new Error("No playable streams returned");
       }
       setSources(result.sources);
       if (autoQualityRef.current) {
         if (!(bandwidthRef.current > 0)) bandwidthRef.current = initialBandwidth();
-        setQualityIndex(
+        const defIdx = pickDefaultIndex(result.sources);
+        const bwIdx =
           bandwidthRef.current > 0
             ? pickIndexForBandwidth(result.sources, bandwidthRef.current, 0, START_MAX_HEIGHT)
-            : pickDefaultIndex(result.sources)
-        );
+            : defIdx;
+        // Start at the higher quality between bandwidth pick and default (1080p/720p/max);
+        // adaptive step-down still lowers quality if playback actually stalls.
+        const pickedHeight = result.sources[bwIdx]?.height || 0;
+        setQualityIndex(pickedHeight >= 720 ? bwIdx : defIdx);
       } else {
         setQualityIndex(pickDefaultIndex(result.sources));
       }
@@ -1194,7 +1302,7 @@ export default function StreamPlayer({
           hidden.pause();
           hidden.removeAttribute("src");
           hidden.load();
-        } catch {}
+        } catch { }
       }
       return;
     }
@@ -1245,7 +1353,7 @@ export default function StreamPlayer({
           if (!standbyVid.seeking) {
             try {
               standbyVid.currentTime = currentVid.currentTime || 0;
-            } catch {}
+            } catch { }
           }
           return;
         }
@@ -1279,14 +1387,14 @@ export default function StreamPlayer({
         try {
           currentVid.removeAttribute("src");
           currentVid.load();
-        } catch {}
+        } catch { }
       }, 1500);
     };
 
     const onStandbyMetadata = () => {
       try {
         standbyVid.currentTime = currentVid.currentTime || 0;
-      } catch {}
+      } catch { }
     };
 
     const onStandbyCanPlay = () => {
@@ -1296,9 +1404,9 @@ export default function StreamPlayer({
         if (drift > 0.4) {
           standbyVid.currentTime = currentVid.currentTime || 0;
         }
-      } catch {}
+      } catch { }
       if (isPlaying) {
-        standbyVid.play().catch(() => {});
+        standbyVid.play().catch(() => { });
       } else if (drift > 0.4) {
         // Paused: swap once the frame at the paused position is decoded.
         standbyVid.addEventListener("seeked", doSwap, { once: true });
@@ -1323,7 +1431,7 @@ export default function StreamPlayer({
     const checkStandby = () => {
       if (swapped) return;
       if (standbyVid.readyState >= 3) {
-        if (isPlaying) standbyVid.play().catch(() => {});
+        if (isPlaying) standbyVid.play().catch(() => { });
         doSwap();
         if (swapped) return;
       }
@@ -1518,7 +1626,7 @@ export default function StreamPlayer({
     if (resume === 0 && partyModeRef.current && typeof partyStartRef.current === "function") {
       try {
         resume = Number(partyStartRef.current()) || 0;
-      } catch {}
+      } catch { }
     }
 
     // Watch party: the room decides the position, so never resume from local history.
@@ -1533,7 +1641,7 @@ export default function StreamPlayer({
             const p = JSON.parse(stored);
             if (p?.id) pId = String(p.id);
           }
-        } catch {}
+        } catch { }
         const pPrefix = pId === "1" ? "" : `p${pId}_`;
         let saved = localStorage.getItem(`history_${pPrefix}${subjectId}_${seStr}_${epStr}`);
         if (!saved && pId === "1") {
@@ -1545,14 +1653,14 @@ export default function StreamPlayer({
             resume = savedNum;
           }
         }
-      } catch {}
+      } catch { }
     }
 
     try {
       // Seeking (even to the same spot) drops readyState, which made the isAlreadyLoaded check below
       // reload a player that a quality swap had just handed over fully buffered. Only seek if needed.
       if (Math.abs((video.currentTime || 0) - resume) > 1) video.currentTime = Math.max(0, resume);
-    } catch {}
+    } catch { }
 
     const syncAudioTracks = () => {
       const available = [];
@@ -1647,7 +1755,7 @@ export default function StreamPlayer({
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           try {
             if (resume > 0) video.currentTime = resume;
-          } catch {}
+          } catch { }
           syncAudioTracks();
           if (shouldAutoplay) startPlayback();
         });
@@ -1727,9 +1835,9 @@ export default function StreamPlayer({
         v.load();
         const onRetryReady = () => {
           if (savedTime > 0) {
-            try { v.currentTime = savedTime; } catch {}
+            try { v.currentTime = savedTime; } catch { }
           }
-          v.play().catch(() => {});
+          v.play().catch(() => { });
         };
         v.addEventListener("loadeddata", onRetryReady, { once: true });
       }, delay);
@@ -2073,11 +2181,10 @@ export default function StreamPlayer({
   const subButtonLabel =
     activeTrack == null
       ? "Subtitles · Off"
-      : `Subtitles · ${activeTrack.label}${
-          activeTrack.offset
-            ? ` ${formatOffsetLabel(activeTrack.offset)}`
-            : ""
-        }`;
+      : `Subtitles · ${activeTrack.label}${activeTrack.offset
+        ? ` ${formatOffsetLabel(activeTrack.offset)}`
+        : ""
+      }`;
 
   const displayActive =
     DISPLAY_MODES.find((m) => m.id === displayMode) || DISPLAY_MODES[0];
@@ -2086,753 +2193,751 @@ export default function StreamPlayer({
     <div className={styles.wrap}>
       {settingsOpen ? (
         <FullscreenPortal>
-        <div
-          slot="middle-chrome"
-          className={styles.settingsModal}
-          role="dialog"
-          aria-modal="true"
-          onClickCapture={(e) => {
-            if (e.target === e.currentTarget) e.stopPropagation();
-          }}
-          onPointerDownCapture={(e) => {
-            if (e.target === e.currentTarget) e.stopPropagation();
-          }}
-          onClick={(e) => e.stopPropagation()}
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className={styles.subBackdrop}
-            aria-label="Close settings"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSettingsOpen(false);
+          <div
+            slot="middle-chrome"
+            className={styles.settingsModal}
+            role="dialog"
+            aria-modal="true"
+            onClickCapture={(e) => {
+              if (e.target === e.currentTarget) e.stopPropagation();
             }}
-          />
-          <section
-            className={styles.settingsPanel}
+            onPointerDownCapture={(e) => {
+              if (e.target === e.currentTarget) e.stopPropagation();
+            }}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             onPointerUp={(e) => e.stopPropagation()}
           >
-            <div className={styles.settingsHead}>
-              <h2>Settings</h2>
-              <button
-                type="button"
-                className={styles.iconCloseBtn}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSettingsOpen(false);
-                }}
-                title="Close settings"
-                aria-label="Close settings"
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            <label className={styles.settingsField}>
-              <span>Quality</span>
-              <select
-                className={styles.select}
-                value={autoQuality ? "auto" : qualityIndex}
-                onChange={onQualityChange}
-                disabled={!sources.length}
-                onClick={(e) => e.stopPropagation()}
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                <option value="auto">
-                  Auto{sources[qualityIndex]?.resolution ? ` (${sources[qualityIndex].resolution})` : ""}
-                </option>
-                {sources.map((s, i) => {
-                  const size = formatBytes(s.size_bytes);
-                  return (
-                    <option key={s.id || s.url} value={i}>
-                      {s.resolution}
-                      {size ? ` · ${size}` : ""}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-
-            <div className={styles.settingsField}>
-              <span>Display</span>
-              <div className={styles.displayGrid}>
-                {DISPLAY_MODES.map((m) => (
-                  <div
-                    key={m.id}
-                    role="button"
-                    tabIndex={0}
-                    className={`${styles.displayChip} ${
-                      displayMode === m.id ? styles.displayChipOn : ""
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDisplayMode(m.id);
-                    }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setDisplayMode(m.id);
-                      }
-                    }}
-                  >
-                    <strong>{m.label}</strong>
-                    <span>{m.hint}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             <button
               type="button"
-              className={`${styles.settingsAction} ${
-                subPanelOpen ? styles.subToggleOn : ""
-              }`}
+              className={styles.subBackdrop}
+              aria-label="Close settings"
               onClick={(e) => {
                 e.stopPropagation();
                 setSettingsOpen(false);
-                setSubPanelOpen(true);
               }}
+            />
+            <section
+              className={styles.settingsPanel}
+              onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
             >
-              <span>Subtitles</span>
-              <span className={styles.settingsActionMeta}>{subButtonLabel}</span>
-            </button>
-          </section>
-        </div>
+              <div className={styles.settingsHead}>
+                <h2>Settings</h2>
+                <button
+                  type="button"
+                  className={styles.iconCloseBtn}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSettingsOpen(false);
+                  }}
+                  title="Close settings"
+                  aria-label="Close settings"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <label className={styles.settingsField}>
+                <span>Quality</span>
+                <select
+                  className={styles.select}
+                  value={autoQuality ? "auto" : qualityIndex}
+                  onChange={onQualityChange}
+                  disabled={!sources.length}
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <option value="auto">
+                    Auto{sources[qualityIndex]?.resolution ? ` (${sources[qualityIndex].resolution})` : ""}
+                  </option>
+                  {sources.map((s, i) => {
+                    const size = formatBytes(s.size_bytes);
+                    return (
+                      <option key={s.id || s.url} value={i}>
+                        {s.resolution}
+                        {size ? ` · ${size}` : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+
+              <div className={styles.settingsField}>
+                <span>Display</span>
+                <div className={styles.displayGrid}>
+                  {DISPLAY_MODES.map((m) => (
+                    <div
+                      key={m.id}
+                      role="button"
+                      tabIndex={0}
+                      className={`${styles.displayChip} ${displayMode === m.id ? styles.displayChipOn : ""
+                        }`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDisplayMode(m.id);
+                      }}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setDisplayMode(m.id);
+                        }
+                      }}
+                    >
+                      <strong>{m.label}</strong>
+                      <span>{m.hint}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`${styles.settingsAction} ${subPanelOpen ? styles.subToggleOn : ""
+                  }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSettingsOpen(false);
+                  setSubPanelOpen(true);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <span>Subtitles</span>
+                <span className={styles.settingsActionMeta}>{subButtonLabel}</span>
+              </button>
+            </section>
+          </div>
         </FullscreenPortal>
       ) : null}
 
       {subPanelOpen ? (
         <FullscreenPortal>
-        <div
-          slot="middle-chrome"
-          className={styles.subModal}
-          role="dialog"
-          aria-modal="true"
-          onClickCapture={(e) => {
-            if (e.target === e.currentTarget) e.stopPropagation();
-          }}
-          onPointerDownCapture={(e) => {
-            if (e.target === e.currentTarget) e.stopPropagation();
-          }}
-          onClick={(e) => e.stopPropagation()}
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className={styles.subBackdrop}
-            aria-label="Close subtitles"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSubPanelOpen(false);
+          <div
+            slot="middle-chrome"
+            className={styles.subModal}
+            role="dialog"
+            aria-modal="true"
+            onClickCapture={(e) => {
+              if (e.target === e.currentTarget) e.stopPropagation();
             }}
-          />
-          <section
-            className={styles.subPanel}
+            onPointerDownCapture={(e) => {
+              if (e.target === e.currentTarget) e.stopPropagation();
+            }}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             onPointerUp={(e) => e.stopPropagation()}
           >
-          <div className={styles.subPanelHeader}>
-            <div className={styles.subPanelTitleGroup}>
-              <div className={styles.aiBadge}>
-                <Sparkles size={13} className={styles.aiSparkleIcon} />
-                <span>AI SUBTITLES</span>
-              </div>
-              {activeTrack ? (
-                <span className={styles.activeTrackBadge} title={activeTrack.label}>
-                  <span className={styles.activeDot} />
-                  {activeTrack.label}
-                </span>
-              ) : (
-                <span className={styles.inactiveTrackBadge}>Off</span>
-              )}
-            </div>
             <button
               type="button"
-              className={styles.iconCloseBtn}
-              onClick={() => setSubPanelOpen(false)}
-              title="Close subtitles"
+              className={styles.subBackdrop}
+              aria-label="Close subtitles"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSubPanelOpen(false);
+              }}
+            />
+            <section
+              className={styles.subPanel}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
             >
-              <X size={15} />
-            </button>
-          </div>
-
-          <div className={styles.mainNav}>
-            <button
-              type="button"
-              className={subPanelTab === "search" ? styles.mainNavBtnActive : styles.mainNavBtn}
-              onClick={() => setSubPanelTab("search")}
-            >
-              <Search size={13} />
-              <span>Search & Tracks</span>
-            </button>
-            <button
-              type="button"
-              className={subPanelTab === "sync" ? styles.mainNavBtnActive : styles.mainNavBtn}
-              onClick={() => setSubPanelTab("sync")}
-            >
-              <Sparkles size={13} />
-              <span>AI Sync & Timing</span>
-            </button>
-            <button
-              type="button"
-              className={subPanelTab === "style" ? styles.mainNavBtnActive : styles.mainNavBtn}
-              onClick={() => setSubPanelTab("style")}
-            >
-              <Palette size={13} />
-              <span>Appearance</span>
-            </button>
-          </div>
-
-          {subPanelTab === "search" ? (
-            <div className={styles.tabContent}>
-              <div className={styles.subActionRow}>
-                <button
-                  type="button"
-                  className={activeSubId === "off" ? styles.miniChipActive : styles.miniChip}
-                  onClick={() => {
-                    setActiveSubId("off");
-                    setCueText("");
-                  }}
-                >
-                  Off
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".srt,.vtt,.txt,.ass,.ssa,text/vtt,application/x-subrip"
-                  className={styles.fileInput}
-                  onChange={onUploadSubtitle}
-                />
-                <button
-                  type="button"
-                  className={styles.miniChip}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload size={12} />
-                  <span>Upload File</span>
-                </button>
-              </div>
-
-              <div className={styles.searchCard}>
-                <div className={styles.searchHeader}>
-                  <Globe size={13} />
-                  <span className={styles.searchCardTitle}>Search Online Subtitles (SubDL)</span>
-                </div>
-
-                <div className={styles.keywordInputWrap}>
-                  <Search size={13} className={styles.inputIcon} />
-                  <input
-                    type="text"
-                    className={styles.keywordInput}
-                    placeholder="Search title, movie, series, or keywords..."
-                    value={keywordQuery}
-                    onChange={(e) => setKeywordQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        searchSubdl();
-                      }
-                    }}
-                  />
-                  {keywordQuery ? (
-                    <button
-                      type="button"
-                      className={styles.keywordClearBtn}
-                      onClick={() => setKeywordQuery("")}
-                      title="Clear keyword"
-                    >
-                      <X size={13} />
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className={styles.langRow}>
-                  <span className={styles.langLabel}>Lang:</span>
-                  <div className={styles.langScroll}>
-                    {SUB_LANGUAGES.map((lang) => (
-                      <button
-                        key={lang.id}
-                        type="button"
-                        className={selectedLang === lang.id ? styles.langChipActive : styles.langChip}
-                        onClick={() => setSelectedLang(lang.id)}
-                      >
-                        {lang.label}
-                      </button>
-                    ))}
+              <div className={styles.subPanelHeader}>
+                <div className={styles.subPanelTitleGroup}>
+                  <div className={styles.aiBadge}>
+                    <Sparkles size={13} className={styles.aiSparkleIcon} />
+                    <span>AI SUBTITLES</span>
                   </div>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.searchSubmitBtn}
-                  onClick={searchSubdl}
-                  disabled={osStatus === "loading"}
-                >
-                  {osStatus === "loading" ? (
-                    <BtnSpinner />
+                  {activeTrack ? (
+                    <span className={styles.activeTrackBadge} title={activeTrack.label}>
+                      <span className={styles.activeDot} />
+                      {activeTrack.label}
+                    </span>
                   ) : (
-                    <>
-                      <Search size={13} />
-                      <span>Search SubDL</span>
-                    </>
+                    <span className={styles.inactiveTrackBadge}>Off</span>
                   )}
+                </div>
+                <button
+                  type="button"
+                  className={styles.iconCloseBtn}
+                  onClick={() => setSubPanelOpen(false)}
+                  title="Close subtitles"
+                >
+                  <X size={15} />
                 </button>
               </div>
 
-              {subError ? <div className={styles.subError}>{subError}</div> : null}
-              {osMessage ? (
-                <div
-                  className={
-                    osStatus === "need_key" || osStatus === "error"
-                      ? styles.subError
-                      : styles.banner
-                  }
+              <div className={styles.mainNav}>
+                <button
+                  type="button"
+                  className={subPanelTab === "search" ? styles.mainNavBtnActive : styles.mainNavBtn}
+                  onClick={() => setSubPanelTab("search")}
                 >
-                  {osMessage}
-                </div>
-              ) : null}
+                  <Search size={13} />
+                  <span>Search & Tracks</span>
+                </button>
+                <button
+                  type="button"
+                  className={subPanelTab === "sync" ? styles.mainNavBtnActive : styles.mainNavBtn}
+                  onClick={() => setSubPanelTab("sync")}
+                >
+                  <Sparkles size={13} />
+                  <span>AI Sync & Timing</span>
+                </button>
+                <button
+                  type="button"
+                  className={subPanelTab === "style" ? styles.mainNavBtnActive : styles.mainNavBtn}
+                  onClick={() => setSubPanelTab("style")}
+                >
+                  <Palette size={13} />
+                  <span>Appearance</span>
+                </button>
+              </div>
 
-              {osResults.length > 0 ? (
-                <div className={styles.osList}>
-                  <div className={styles.osHead}>Online results ({osResults.length}) — click to use</div>
-                  <ul>
-                    {osResults.map((item) => {
-                      const label = shortSubtitleLabel(
-                        item.release || item.file_name,
-                        item.language
-                      );
-                      const loading = osLoadingId === item.file_id;
-                      return (
-                        <li key={item.id}>
+              {subPanelTab === "search" ? (
+                <div className={styles.tabContent}>
+                  <div className={styles.subActionRow}>
+                    <button
+                      type="button"
+                      className={activeSubId === "off" ? styles.miniChipActive : styles.miniChip}
+                      onClick={() => {
+                        setActiveSubId("off");
+                        setCueText("");
+                      }}
+                    >
+                      Off
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".srt,.vtt,.txt,.ass,.ssa,text/vtt,application/x-subrip"
+                      className={styles.fileInput}
+                      onChange={onUploadSubtitle}
+                    />
+                    <button
+                      type="button"
+                      className={styles.miniChip}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload size={12} />
+                      <span>Upload File</span>
+                    </button>
+                  </div>
+
+                  <div className={styles.searchCard}>
+                    <div className={styles.searchHeader}>
+                      <Globe size={13} />
+                      <span className={styles.searchCardTitle}>Search Online Subtitles (SubDL)</span>
+                    </div>
+
+                    <div className={styles.keywordInputWrap}>
+                      <Search size={13} className={styles.inputIcon} />
+                      <input
+                        type="text"
+                        className={styles.keywordInput}
+                        placeholder="Search title, movie, series, or keywords..."
+                        value={keywordQuery}
+                        onChange={(e) => setKeywordQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            searchSubdl();
+                          }
+                        }}
+                      />
+                      {keywordQuery ? (
+                        <button
+                          type="button"
+                          className={styles.keywordClearBtn}
+                          onClick={() => setKeywordQuery("")}
+                          title="Clear keyword"
+                        >
+                          <X size={13} />
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div className={styles.langRow}>
+                      <span className={styles.langLabel}>Lang:</span>
+                      <div className={styles.langScroll}>
+                        {SUB_LANGUAGES.map((lang) => (
                           <button
+                            key={lang.id}
                             type="button"
-                            disabled={loading}
-                            onClick={() => loadOsSubtitle(item)}
-                            title={item.release || item.file_name}
+                            className={selectedLang === lang.id ? styles.langChipActive : styles.langChip}
+                            onClick={() => setSelectedLang(lang.id)}
                           >
-                            <span className={styles.osLang}>
-                              {String(item.language || "en").slice(0, 7)}
-                            </span>
-                            <span className={styles.osName}>{label}</span>
-                            <span className={styles.osMeta}>
-                              {loading ? (
-                                <BtnSpinner />
-                              ) : (
-                                `${item.download_count ? `${item.download_count} dl` : "Use"}`
-                              )}
-                            </span>
+                            {lang.label}
                           </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-
-              {subtitles.length > 0 ? (
-                <div className={styles.loadedSection}>
-                  <div className={styles.sectionHeader}>Loaded Subtitles</div>
-                  <div className={styles.loadedStrip}>
-                    {subtitles.map((t) => (
-                      <div
-                        key={t.id}
-                        className={t.id === activeSubId ? styles.loadedPillActive : styles.loadedPill}
-                      >
-                        <button
-                          type="button"
-                          className={styles.loadedSelectBtn}
-                          onClick={() => setActiveSubId(t.id)}
-                        >
-                          <span className={styles.loadedLabel}>{t.label}</span>
-                          <span className={styles.loadedCount}>{t.cues.length} lines</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.loadedRemoveBtn}
-                          onClick={() => removeTrack(t.id)}
-                          title="Remove track"
-                        >
-                          <X size={12} />
-                        </button>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+                    </div>
 
-          {subPanelTab === "sync" ? (
-            <div className={styles.tabContent}>
-              {!activeTrack ? (
-                <div className={styles.emptyCard}>
-                  <p className={styles.emptyCardTitle}>No Subtitle Track Selected</p>
-                  <p className={styles.emptyCardText}>
-                    Search online or select a loaded subtitle track in &quot;Search &amp; Tracks&quot; to adjust sync timing.
-                  </p>
-                </div>
-              ) : (
-                <div className={styles.syncCard}>
-                  <div className={styles.segmentedTabs}>
                     <button
                       type="button"
-                      className={syncTab === "smart" ? styles.segmentActive : styles.segmentBtn}
-                      onClick={() => setSyncTab("smart")}
+                      className={styles.searchSubmitBtn}
+                      onClick={searchSubdl}
+                      disabled={osStatus === "loading"}
                     >
-                      <Sparkles size={12} />
-                      <span>AI Dialogue Sync</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={syncTab === "manual" ? styles.segmentActive : styles.segmentBtn}
-                      onClick={() => setSyncTab("manual")}
-                    >
-                      <SlidersHorizontal size={12} />
-                      <span>Manual Timing</span>
+                      {osStatus === "loading" ? (
+                        <BtnSpinner />
+                      ) : (
+                        <>
+                          <Search size={13} />
+                          <span>Search SubDL</span>
+                        </>
+                      )}
                     </button>
                   </div>
 
-                  {syncTab === "smart" ? (
-                    <div className={styles.smartTabContent}>
-                      <div className={styles.dialoguePromptBox}>
-                        <div className={styles.dialoguePromptHeader}>
-                          <MessageSquare size={13} className={styles.aiGlowIcon} />
-                          <span>Heard words out of sync? Type them to auto-align:</span>
-                        </div>
-                        <div className={styles.dialogueInputWrap}>
-                          <Search size={13} className={styles.dialogueSearchIcon} />
-                          <input
-                            type="text"
-                            className={styles.dialogueInput}
-                            placeholder="e.g. hello brother, wait for me..."
-                            value={dialogueQuery}
-                            onChange={(e) => setDialogueQuery(e.target.value)}
-                          />
-                          {dialogueQuery ? (
+                  {subError ? <div className={styles.subError}>{subError}</div> : null}
+                  {osMessage ? (
+                    <div
+                      className={
+                        osStatus === "need_key" || osStatus === "error"
+                          ? styles.subError
+                          : styles.banner
+                      }
+                    >
+                      {osMessage}
+                    </div>
+                  ) : null}
+
+                  {osResults.length > 0 ? (
+                    <div className={styles.osList}>
+                      <div className={styles.osHead}>Online results ({osResults.length}) — click to use</div>
+                      <ul>
+                        {osResults.map((item) => {
+                          const label = shortSubtitleLabel(
+                            item.release || item.file_name,
+                            item.language
+                          );
+                          const loading = osLoadingId === item.file_id;
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() => loadOsSubtitle(item)}
+                                title={item.release || item.file_name}
+                              >
+                                <span className={styles.osLang}>
+                                  {String(item.language || "en").slice(0, 7)}
+                                </span>
+                                <span className={styles.osName}>{label}</span>
+                                <span className={styles.osMeta}>
+                                  {loading ? (
+                                    <BtnSpinner />
+                                  ) : (
+                                    `${item.download_count ? `${item.download_count} dl` : "Use"}`
+                                  )}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {subtitles.length > 0 ? (
+                    <div className={styles.loadedSection}>
+                      <div className={styles.sectionHeader}>Loaded Subtitles</div>
+                      <div className={styles.loadedStrip}>
+                        {subtitles.map((t) => (
+                          <div
+                            key={t.id}
+                            className={t.id === activeSubId ? styles.loadedPillActive : styles.loadedPill}
+                          >
                             <button
                               type="button"
-                              className={styles.dialogueClearBtn}
-                              onClick={() => setDialogueQuery("")}
-                              title="Clear search"
+                              className={styles.loadedSelectBtn}
+                              onClick={() => setActiveSubId(t.id)}
+                            >
+                              <span className={styles.loadedLabel}>{t.label}</span>
+                              <span className={styles.loadedCount}>{t.cues.length} lines</span>
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.loadedRemoveBtn}
+                              onClick={() => removeTrack(t.id)}
+                              title="Remove track"
                             >
                               <X size={12} />
                             </button>
-                          ) : null}
-                        </div>
-
-                        {dialogueSyncToast ? (
-                          <div className={styles.dialogueToast}>
-                            <Check size={13} />
-                            <span>{dialogueSyncToast}</span>
                           </div>
-                        ) : null}
-
-                        {dialogueMatches.length > 0 ? (
-                          <div className={styles.dialogueList}>
-                            {dialogueMatches.map((m) => (
-                              <div key={m.index} className={styles.dialogueItem}>
-                                <div className={styles.dialogueInfo}>
-                                  <p className={styles.dialogueText}>&quot;{m.text}&quot;</p>
-                                  <span className={styles.dialogueMeta}>
-                                    Subtitle clock: {formatClock(m.start)} · Needed: {formatOffsetLabel(m.suggestedOffset)}
-                                  </span>
-                                </div>
-                                <div className={styles.dialogueActions}>
-                                  <button
-                                    type="button"
-                                    className={styles.dialogueSyncBtn}
-                                    onClick={() => syncDialogueCue(m)}
-                                  >
-                                    <Sparkles size={11} />
-                                    <span>Sync Here</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className={styles.dialogueJumpBtn}
-                                    onClick={() => {
-                                      if (videoRef.current) {
-                                        videoRef.current.currentTime =
-                                          m.start * (activeTrack.rate || 1) + (activeTrack.offset || 0);
-                                      }
-                                    }}
-                                  >
-                                    Jump
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : dialogueQuery.trim().length > 1 ? (
-                          <p className={styles.dialogueEmpty}>No matching dialogue found in this subtitle track.</p>
-                        ) : null}
-                      </div>
-
-                      <div className={styles.currentSpeechBox}>
-                        <div className={styles.currentSpeechTop}>
-                          <span className={styles.microLabel}>CURRENT TIMELINE CUE</span>
-                          <span className={styles.clockTag}>Video {formatClock(videoTime)}</span>
-                        </div>
-                        <p className={styles.currentSpeechText}>
-                          {cueText ? `"${cueText.replace(/\n/g, " ")}"` : "Silence / no line at this timestamp"}
-                        </p>
-                        <div className={styles.quickAlignRow}>
-                          <button
-                            type="button"
-                            className={styles.navCueBtn}
-                            onClick={() => jumpToCue(-1)}
-                            title="Previous line"
-                          >
-                            <SkipBack size={12} />
-                            <span>Prev</span>
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.aiSyncNowBtn}
-                            onClick={alignLineToNow}
-                            title="Align current line to now"
-                          >
-                            <Wand2 size={12} />
-                            <span>Align this line to now</span>
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.navCueBtn}
-                            onClick={() => jumpToCue(1)}
-                            title="Next line"
-                          >
-                            <span>Next</span>
-                            <SkipForward size={12} />
-                          </button>
-                        </div>
+                        ))}
                       </div>
                     </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {subPanelTab === "sync" ? (
+                <div className={styles.tabContent}>
+                  {!activeTrack ? (
+                    <div className={styles.emptyCard}>
+                      <p className={styles.emptyCardTitle}>No Subtitle Track Selected</p>
+                      <p className={styles.emptyCardText}>
+                        Search online or select a loaded subtitle track in &quot;Search &amp; Tracks&quot; to adjust sync timing.
+                      </p>
+                    </div>
                   ) : (
-                    <div className={styles.manualTabContent}>
-                      <div className={styles.offsetControlBox}>
-                        <div className={styles.stepperTop}>
-                          <span className={styles.microLabel}>SYNC OFFSET</span>
-                          <span className={styles.offsetReadout}>
-                            {formatOffsetLabel(activeTrack.offset)}
-                          </span>
-                        </div>
-                        <div className={styles.stepperRow}>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(-5)}
-                          >
-                            -5s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(-1)}
-                          >
-                            -1s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(-0.5)}
-                          >
-                            -0.5s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(-0.2)}
-                          >
-                            -0.2s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.resetBtn}
-                            onClick={() => setOffset(0)}
-                            title="Reset to 0"
-                          >
-                            <RotateCcw size={12} />
-                            <span>0s</span>
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(0.2)}
-                          >
-                            +0.2s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(0.5)}
-                          >
-                            +0.5s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(1)}
-                          >
-                            +1s
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.stepBtn}
-                            onClick={() => nudgeOffset(5)}
-                          >
-                            +5s
-                          </button>
-                        </div>
-                        <input
-                          type="range"
-                          className={styles.compactSlider}
-                          min={-120}
-                          max={120}
-                          step={0.1}
-                          value={Math.max(-120, Math.min(120, activeTrack.offset || 0))}
-                          onChange={(e) => setOffset(Number(e.target.value))}
-                        />
+                    <div className={styles.syncCard}>
+                      <div className={styles.segmentedTabs}>
+                        <button
+                          type="button"
+                          className={syncTab === "smart" ? styles.segmentActive : styles.segmentBtn}
+                          onClick={() => setSyncTab("smart")}
+                        >
+                          <Sparkles size={12} />
+                          <span>AI Dialogue Sync</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={syncTab === "manual" ? styles.segmentActive : styles.segmentBtn}
+                          onClick={() => setSyncTab("manual")}
+                        >
+                          <SlidersHorizontal size={12} />
+                          <span>Manual Timing</span>
+                        </button>
                       </div>
 
-                      <div className={styles.speedBox}>
-                        <span className={styles.microLabel}>DRIFT CORRECTION (FRAME RATE)</span>
-                        <div className={styles.speedBtnRow}>
-                          <button
-                            type="button"
-                            className={
-                              Math.abs((activeTrack.rate || 1) - 1) < 0.001
-                                ? styles.miniSpeedActive
-                                : styles.miniSpeedBtn
-                            }
-                            onClick={() => setRate(1)}
-                          >
-                            1.00x Normal
-                          </button>
-                          <button
-                            type="button"
-                            className={
-                              Math.abs((activeTrack.rate || 1) - (23.976 / 25)) < 0.001
-                                ? styles.miniSpeedActive
-                                : styles.miniSpeedBtn
-                            }
-                            onClick={() => setRate(23.976 / 25)}
-                          >
-                            23.98 &rarr; 25 fps
-                          </button>
-                          <button
-                            type="button"
-                            className={
-                              Math.abs((activeTrack.rate || 1) - (25 / 23.976)) < 0.001
-                                ? styles.miniSpeedActive
-                                : styles.miniSpeedBtn
-                            }
-                            onClick={() => setRate(25 / 23.976)}
-                          >
-                            25 &rarr; 23.98 fps
-                          </button>
+                      {syncTab === "smart" ? (
+                        <div className={styles.smartTabContent}>
+                          <div className={styles.dialoguePromptBox}>
+                            <div className={styles.dialoguePromptHeader}>
+                              <MessageSquare size={13} className={styles.aiGlowIcon} />
+                              <span>Heard words out of sync? Type them to auto-align:</span>
+                            </div>
+                            <div className={styles.dialogueInputWrap}>
+                              <Search size={13} className={styles.dialogueSearchIcon} />
+                              <input
+                                type="text"
+                                className={styles.dialogueInput}
+                                placeholder="e.g. hello brother, wait for me..."
+                                value={dialogueQuery}
+                                onChange={(e) => setDialogueQuery(e.target.value)}
+                              />
+                              {dialogueQuery ? (
+                                <button
+                                  type="button"
+                                  className={styles.dialogueClearBtn}
+                                  onClick={() => setDialogueQuery("")}
+                                  title="Clear search"
+                                >
+                                  <X size={12} />
+                                </button>
+                              ) : null}
+                            </div>
+
+                            {dialogueSyncToast ? (
+                              <div className={styles.dialogueToast}>
+                                <Check size={13} />
+                                <span>{dialogueSyncToast}</span>
+                              </div>
+                            ) : null}
+
+                            {dialogueMatches.length > 0 ? (
+                              <div className={styles.dialogueList}>
+                                {dialogueMatches.map((m) => (
+                                  <div key={m.index} className={styles.dialogueItem}>
+                                    <div className={styles.dialogueInfo}>
+                                      <p className={styles.dialogueText}>&quot;{m.text}&quot;</p>
+                                      <span className={styles.dialogueMeta}>
+                                        Subtitle clock: {formatClock(m.start)} · Needed: {formatOffsetLabel(m.suggestedOffset)}
+                                      </span>
+                                    </div>
+                                    <div className={styles.dialogueActions}>
+                                      <button
+                                        type="button"
+                                        className={styles.dialogueSyncBtn}
+                                        onClick={() => syncDialogueCue(m)}
+                                      >
+                                        <Sparkles size={11} />
+                                        <span>Sync Here</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={styles.dialogueJumpBtn}
+                                        onClick={() => {
+                                          if (videoRef.current) {
+                                            videoRef.current.currentTime =
+                                              m.start * (activeTrack.rate || 1) + (activeTrack.offset || 0);
+                                          }
+                                        }}
+                                      >
+                                        Jump
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : dialogueQuery.trim().length > 1 ? (
+                              <p className={styles.dialogueEmpty}>No matching dialogue found in this subtitle track.</p>
+                            ) : null}
+                          </div>
+
+                          <div className={styles.currentSpeechBox}>
+                            <div className={styles.currentSpeechTop}>
+                              <span className={styles.microLabel}>CURRENT TIMELINE CUE</span>
+                              <span className={styles.clockTag}>Video {formatClock(videoTime)}</span>
+                            </div>
+                            <p className={styles.currentSpeechText}>
+                              {cueText ? `"${cueText.replace(/\n/g, " ")}"` : "Silence / no line at this timestamp"}
+                            </p>
+                            <div className={styles.quickAlignRow}>
+                              <button
+                                type="button"
+                                className={styles.navCueBtn}
+                                onClick={() => jumpToCue(-1)}
+                                title="Previous line"
+                              >
+                                <SkipBack size={12} />
+                                <span>Prev</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.aiSyncNowBtn}
+                                onClick={alignLineToNow}
+                                title="Align current line to now"
+                              >
+                                <Wand2 size={12} />
+                                <span>Align this line to now</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.navCueBtn}
+                                onClick={() => jumpToCue(1)}
+                                title="Next line"
+                              >
+                                <span>Next</span>
+                                <SkipForward size={12} />
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div className={styles.manualTabContent}>
+                          <div className={styles.offsetControlBox}>
+                            <div className={styles.stepperTop}>
+                              <span className={styles.microLabel}>SYNC OFFSET</span>
+                              <span className={styles.offsetReadout}>
+                                {formatOffsetLabel(activeTrack.offset)}
+                              </span>
+                            </div>
+                            <div className={styles.stepperRow}>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(-5)}
+                              >
+                                -5s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(-1)}
+                              >
+                                -1s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(-0.5)}
+                              >
+                                -0.5s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(-0.2)}
+                              >
+                                -0.2s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.resetBtn}
+                                onClick={() => setOffset(0)}
+                                title="Reset to 0"
+                              >
+                                <RotateCcw size={12} />
+                                <span>0s</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(0.2)}
+                              >
+                                +0.2s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(0.5)}
+                              >
+                                +0.5s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(1)}
+                              >
+                                +1s
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.stepBtn}
+                                onClick={() => nudgeOffset(5)}
+                              >
+                                +5s
+                              </button>
+                            </div>
+                            <input
+                              type="range"
+                              className={styles.compactSlider}
+                              min={-120}
+                              max={120}
+                              step={0.1}
+                              value={Math.max(-120, Math.min(120, activeTrack.offset || 0))}
+                              onChange={(e) => setOffset(Number(e.target.value))}
+                            />
+                          </div>
+
+                          <div className={styles.speedBox}>
+                            <span className={styles.microLabel}>DRIFT CORRECTION (FRAME RATE)</span>
+                            <div className={styles.speedBtnRow}>
+                              <button
+                                type="button"
+                                className={
+                                  Math.abs((activeTrack.rate || 1) - 1) < 0.001
+                                    ? styles.miniSpeedActive
+                                    : styles.miniSpeedBtn
+                                }
+                                onClick={() => setRate(1)}
+                              >
+                                1.00x Normal
+                              </button>
+                              <button
+                                type="button"
+                                className={
+                                  Math.abs((activeTrack.rate || 1) - (23.976 / 25)) < 0.001
+                                    ? styles.miniSpeedActive
+                                    : styles.miniSpeedBtn
+                                }
+                                onClick={() => setRate(23.976 / 25)}
+                              >
+                                23.98 &rarr; 25 fps
+                              </button>
+                              <button
+                                type="button"
+                                className={
+                                  Math.abs((activeTrack.rate || 1) - (25 / 23.976)) < 0.001
+                                    ? styles.miniSpeedActive
+                                    : styles.miniSpeedBtn
+                                }
+                                onClick={() => setRate(25 / 23.976)}
+                              >
+                                25 &rarr; 23.98 fps
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
-          ) : null}
+              ) : null}
 
-          {subPanelTab === "style" ? (
-            <div className={styles.tabContent}>
-              <div className={styles.previewBox}>
-                <span className={styles.microLabel}>LIVE PREVIEW</span>
-                <div className={styles.previewStage}>
-                  <div
-                    className={`${styles.previewSubWrap} ${subSettings.bgColor === "transparent" ? styles.cueOutline : ""}`}
-                    style={{
-                      fontSize: `${subSettings.fontSize || 18}px`,
-                      color: subSettings.textColor || "#ffffff",
-                      backgroundColor: subSettings.bgColor || "rgba(0,0,0,0.65)",
-                    }}
-                  >
-                    &ldquo;The quick brown fox jumps over the lazy dog&rdquo;
+              {subPanelTab === "style" ? (
+                <div className={styles.tabContent}>
+                  <div className={styles.previewBox}>
+                    <span className={styles.microLabel}>LIVE PREVIEW</span>
+                    <div className={styles.previewStage}>
+                      <div
+                        className={`${styles.previewSubWrap} ${subSettings.bgColor === "transparent" ? styles.cueOutline : ""}`}
+                        style={{
+                          fontSize: `${subSettings.fontSize || 18}px`,
+                          color: subSettings.textColor || "#ffffff",
+                          backgroundColor: subSettings.bgColor || "rgba(0,0,0,0.65)",
+                        }}
+                      >
+                        &ldquo;The quick brown fox jumps over the lazy dog&rdquo;
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.settingGroup}>
+                    <span className={styles.settingGroupTitle}>FONT SIZE</span>
+                    <div className={styles.settingOptionsRow}>
+                      {FONT_SIZES.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={subSettings.fontSize === item.size ? styles.settingPillActive : styles.settingPill}
+                          onClick={() => updateSubSetting("fontSize", item.size)}
+                        >
+                          {item.label} ({item.size}px)
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={styles.settingGroup}>
+                    <span className={styles.settingGroupTitle}>BACKGROUND STYLE</span>
+                    <div className={styles.settingOptionsRow}>
+                      {BG_STYLES.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={subSettings.bgColor === item.bg ? styles.settingPillActive : styles.settingPill}
+                          onClick={() => updateSubSetting("bgColor", item.bg)}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={styles.settingGroup}>
+                    <span className={styles.settingGroupTitle}>TEXT COLOR</span>
+                    <div className={styles.settingOptionsRow}>
+                      {TEXT_COLORS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={subSettings.textColor === item.color ? styles.settingPillActive : styles.settingPill}
+                          onClick={() => updateSubSetting("textColor", item.color)}
+                        >
+                          <span className={styles.colorDot} style={{ backgroundColor: item.color }} />
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={styles.settingGroup}>
+                    <span className={styles.settingGroupTitle}>VERTICAL POSITION</span>
+                    <div className={styles.settingOptionsRow}>
+                      {POSITIONS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={(subSettings.elevation || 0) === item.elevation ? styles.settingPillActive : styles.settingPill}
+                          onClick={() => updateSubSetting("elevation", item.elevation)}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              <div className={styles.settingGroup}>
-                <span className={styles.settingGroupTitle}>FONT SIZE</span>
-                <div className={styles.settingOptionsRow}>
-                  {FONT_SIZES.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={subSettings.fontSize === item.size ? styles.settingPillActive : styles.settingPill}
-                      onClick={() => updateSubSetting("fontSize", item.size)}
-                    >
-                      {item.label} ({item.size}px)
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.settingGroup}>
-                <span className={styles.settingGroupTitle}>BACKGROUND STYLE</span>
-                <div className={styles.settingOptionsRow}>
-                  {BG_STYLES.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={subSettings.bgColor === item.bg ? styles.settingPillActive : styles.settingPill}
-                      onClick={() => updateSubSetting("bgColor", item.bg)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.settingGroup}>
-                <span className={styles.settingGroupTitle}>TEXT COLOR</span>
-                <div className={styles.settingOptionsRow}>
-                  {TEXT_COLORS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={subSettings.textColor === item.color ? styles.settingPillActive : styles.settingPill}
-                      onClick={() => updateSubSetting("textColor", item.color)}
-                    >
-                      <span className={styles.colorDot} style={{ backgroundColor: item.color }} />
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.settingGroup}>
-                <span className={styles.settingGroupTitle}>VERTICAL POSITION</span>
-                <div className={styles.settingOptionsRow}>
-                  {POSITIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={(subSettings.elevation || 0) === item.elevation ? styles.settingPillActive : styles.settingPill}
-                      onClick={() => updateSubSetting("elevation", item.elevation)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </section>
-        </div>
+              ) : null}
+            </section>
+          </div>
         </FullscreenPortal>
       ) : null}
 
@@ -2856,7 +2961,7 @@ export default function StreamPlayer({
             <div className={styles.streamBlockModal}>
               <h2>{streamBlockError.code === "STREAM_LIMIT_REACHED" ? "Too Many Streams" : "Device Not Verified"}</h2>
               <p>{streamBlockError.userFriendly}</p>
-              
+
               {streamBlockError.action === "SHOW_VERIFICATION_PROMPT" && (
                 <div className={styles.verificationBox}>
                   {verifyStatus === "idle" && (
@@ -2867,15 +2972,15 @@ export default function StreamPlayer({
                   {verifyStatus === "sending" && <p>Sending code...</p>}
                   {(verifyStatus === "sent" || verifyStatus === "verifying") && (
                     <div className={styles.codeInputBox}>
-                      <input 
-                        type="text" 
-                        maxLength={4} 
+                      <input
+                        type="text"
+                        maxLength={4}
                         placeholder="0000"
                         value={verifyCode}
                         onChange={(e) => setVerifyCode(e.target.value)}
                         className={styles.codeInput}
                       />
-                      <button 
+                      <button
                         onClick={handleVerifyCodeSubmit}
                         disabled={verifyStatus === "verifying" || verifyCode.length < 4}
                         className={styles.primaryBtn}
@@ -2887,7 +2992,7 @@ export default function StreamPlayer({
                   {verifyStatus === "success" && <p className={styles.successText}>Success! Resuming playback...</p>}
                 </div>
               )}
-              
+
               {streamBlockError.action === "SHOW_UPGRADE_PROMPT" && (
                 <button className={styles.primaryBtn} onClick={() => alert('Upgrade Flow Mock')}>
                   Upgrade Plan
@@ -2897,7 +3002,17 @@ export default function StreamPlayer({
           </div>
         )}
 
-        {mounted ? (
+        {embedUrl ? (
+          <iframe
+            key={activeEmbedUrl}
+            src={activeEmbedUrl}
+            title={title || "Stream Player"}
+            allowFullScreen
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            referrerPolicy="origin"
+            style={{ width: "100%", height: "100%", border: 0, display: "block", background: "#000" }}
+          />
+        ) : mounted ? (
           <MediaController
             ref={controllerRef}
             className={styles.controller}
@@ -2919,9 +3034,8 @@ export default function StreamPlayer({
               preload="metadata"
               crossOrigin="anonymous"
               suppressHydrationWarning
-              className={`${styles.video} ${
-                activeSlot === "A" ? styles.videoActive : styles.videoHidden
-              }`}
+              className={`${styles.video} ${activeSlot === "A" ? styles.videoActive : styles.videoHidden
+                }`}
               style={{
                 objectFit: displayActive.fit,
                 transform:
@@ -2938,9 +3052,8 @@ export default function StreamPlayer({
               preload="metadata"
               crossOrigin="anonymous"
               suppressHydrationWarning
-              className={`${styles.video} ${
-                activeSlot === "B" ? styles.videoActive : styles.videoHidden
-              }`}
+              className={`${styles.video} ${activeSlot === "B" ? styles.videoActive : styles.videoHidden
+                }`}
               style={{
                 objectFit: displayActive.fit,
                 transform:
@@ -2969,9 +3082,8 @@ export default function StreamPlayer({
                 <div className={styles.seekRippleBadge}>
                   <RotateCcw
                     size={28}
-                    className={`${styles.seekRippleIcon} ${
-                      seekRipple.side === "right" ? styles.flipIcon : ""
-                    }`}
+                    className={`${styles.seekRippleIcon} ${seekRipple.side === "right" ? styles.flipIcon : ""
+                      }`}
                   />
                   <span className={styles.seekRippleText}>
                     {seekRipple.side === "left" ? `-${seekRipple.amount}s` : `+${seekRipple.amount}s`}
@@ -3103,6 +3215,7 @@ export default function StreamPlayer({
           <div className={styles.controller} aria-hidden />
         )}
       </div>
+      <audio ref={dubAudioRef} preload="auto" style={{ display: "none" }} />
     </div>
   );
 }
