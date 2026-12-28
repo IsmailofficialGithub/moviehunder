@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: moviehunter-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_DB: Test_movies
+    volumes:
+      - moviehunter_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d Test_movies"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: moviehunter-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-devpassword}
+    volumes:
+      - moviehunter_redis_data:/data
+    command: /bin/sh -c 'redis-server --save 60 1 --loglevel warning --requirepass "$$REDIS_PASSWORD"'
+
+  server:
+    build:
+      context: ./server
+    container_name: moviehunter-server
+    restart: unless-stopped
+    env_file:
+      - ./server/.env
+    environment:
+      PORT: 8788
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgrespassword}@postgres:5432/Test_movies?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-devpassword}
+    ports:
+      - "8788:8788"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  primary-resolver:
+    build:
+      context: ./server
+    container_name: moviehunter-primary
+    restart: unless-stopped
+    command: ["sh", "-c", "npx playwright-core install chromium-headless-shell && npx playwright-core install-deps chromium-headless-shell && node primary-resolver.mjs"]
+    environment:
+      PRIMARY_RESOLVER_PORT: 8791
+      PRIMARY_PROVIDER_URL: ${PRIMARY_PROVIDER_URL:-https://cuebox.tv}
+    ports:
+      - "127.0.0.1:8791:8791"
+
+  web:
+    build:
+      context: ./web
+    container_name: moviehunter-web
+    restart: unless-stopped
+    env_file:
+      - ./web/.env.local
+    environment:
+      PRIMARY_RESOLVER_URL: http://primary-resolver:8791
+    ports:
+      - "3001:3001"
+    depends_on:
+      - server
+      - primary-resolver
+
+volumes:
+  moviehunter_pg_data:
+  moviehunter_redis_data:
