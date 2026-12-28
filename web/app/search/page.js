@@ -21,7 +21,7 @@ export async function generateMetadata({ searchParams }) {
     ? `Watch "${q}" Free Online — Movies & Series`
     : "Search Free Movies, TV Series & Hindi Dubbed";
   const desc = q
-    ? `Stream results for "${q}" online free in HD on Offstream - offstream.co. Watch movies and series with no ads.`
+    ? `Stream results for "${q}" online free in HD on Offstream - offstream.co. Watch movies and series.`
     : "Search thousands of free movies, TV series, Hindi dubbed films, Hollywood and Bollywood titles on Offstream.";
   return {
     title,

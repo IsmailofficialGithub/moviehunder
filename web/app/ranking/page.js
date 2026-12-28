@@ -7,7 +7,7 @@ export const revalidate = 3600;
 export const metadata = {
   title: "Top Rated Movies & Series Ranking — Trending Now",
   description:
-    "Discover the highest-rated movies, trending series, and most popular releases currently streaming ads-free on Offstream - offstream.co.",
+    "Discover the highest-rated movies, trending series, and most popular releases currently streaming on Offstream - offstream.co.",
   alternates: {
     canonical: "https://offstream.co/ranking",
   },

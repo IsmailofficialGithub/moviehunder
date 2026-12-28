@@ -1,10 +1,14 @@
 export const ADS_CONFIG = {
   // Set this to false to disable all ads across the application
-  ENABLE_ADS: false,
+  ENABLE_ADS: true,
 
-  // Set this to false to hide ads from users but still load them for impressions (Stealth mode)
-  // Set this to true to actually show the ads in your UI layout normally
-  ADS_VISIBILITY: false,
+  // Banner pages (server/src/adFrames.js). Must stay on another address than the website itself,
+  // so ad code cannot read the login tokens in our storage.
+  FRAME_URL: "https://api.offstream.co/ads/frame",
+
+  // Pop-up / social bar scripts. They run inside our own page, where they can read login tokens,
+  // so keep this off unless sign-in moves to httpOnly cookies.
+  ENABLE_POPUPS: false,
 
   // Set the maximum number of visual ads (banners) to show per page
   // Set to -1 to show all ads

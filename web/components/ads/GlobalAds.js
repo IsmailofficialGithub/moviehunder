@@ -6,7 +6,7 @@ import { useRewards } from "../RewardProvider";
 
 export default function GlobalAds() {
   const { showAds } = useRewards();
-  if (!ADS_CONFIG.ENABLE_ADS || !showAds) return null;
+  if (!ADS_CONFIG.ENABLE_ADS || !ADS_CONFIG.ENABLE_POPUPS || !showAds) return null;
 
   return (
     <>

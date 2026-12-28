@@ -293,3 +293,21 @@ media-time-range {
   white-space: nowrap;
   border-width: 0;
 }
+
+.ad-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 16px 0;
+}
+
+.ad-container iframe {
+  border: 0;
+}
+
+/* The banner is a fixed 468px wide, too wide for phones. */
+@media (max-width: 520px) {
+  .banner-ad-468x60 {
+    display: none;
+  }
+}

@@ -8,6 +8,8 @@ const { handleNodeApi, isNodeApiPath } = await import("../src/nodeApi.js");
 const { isProxiedApiPath } = await import("../src/nodeProxy.js");
 const { getPrisma, dbConfigured, disconnectPrisma } = await import("../src/db.js");
 
+const { handleSignup, upsertGoogleUser } = await import("../src/auth.js");
+
 const DAY = 86_400_000;
 const daysAfterReopen = (d) => (d.getTime() - REOPEN_AT) / DAY;
 
@@ -45,7 +47,6 @@ test("claim, limits and invites against the database", { skip: !live }, async (t
     const mine = { email: { contains: tag } };
     await prisma.account.deleteMany({ where: { owner: mine } });
     await prisma.user.deleteMany({ where: mine });
-    await disconnectPrisma();
   });
   const addUser = (email, data = {}) => prisma.user.create({ data: { email, ...data } });
   const call = async (user, method, path, body) => {
@@ -102,4 +103,37 @@ test("claim, limits and invites against the database", { skip: !live }, async (t
   mine = (await call(founder, "GET", "/api/rewards")).body;
   assert.deepEqual([mine.invite.joined, mine.invite.waiting], [1, 0]);
   assert.equal(daysAfterReopen(new Date(mine.adFreeUntil)), 37);
+});
+
+test("an email alone never opens an account that belongs to a Google user", { skip: !live }, async (t) => {
+  const prisma = getPrisma();
+  const tag = `gg${Date.now()}`;
+  t.after(async () => {
+    const mine = { email: { contains: tag } };
+    await prisma.account.deleteMany({ where: { owner: mine } });
+    await prisma.user.deleteMany({ where: mine });
+    await disconnectPrisma();
+  });
+  const signup = (email) =>
+    handleSignup(
+      new Request("http://x/", { method: "POST", body: JSON.stringify({ email, password: "attacker-pass" }) })
+    );
+
+  // Google account first, then a stranger signs up with its email.
+  const google = await upsertGoogleUser({ sub: `${tag}-1`, email: `${tag}-1@x.co` });
+  const res = await signup(google.email);
+  assert.equal(res.status, 409);
+  assert.equal(res.body.access_token, undefined);
+  assert.equal((await prisma.user.findUnique({ where: { id: google.id } })).passwordHash, null);
+
+  // A stranger registers the address first, then its owner signs in with Google.
+  const squatter = { email: `${tag}-2@x.co`, passwordHash: "x", sessions: { create: { refreshTokenHash: tag, expiresAt: new Date(Date.now() + DAY) } } };
+  await prisma.user.create({ data: squatter });
+  const owner = await upsertGoogleUser({ sub: `${tag}-2`, email: squatter.email });
+  assert.equal(owner.passwordHash, null);
+  assert.equal(await prisma.session.count({ where: { userId: owner.id } }), 0);
+
+  // A verified owner keeps their password when they add Google.
+  await prisma.user.create({ data: { email: `${tag}-3@x.co`, passwordHash: "mine", emailVerifiedAt: new Date() } });
+  assert.equal((await upsertGoogleUser({ sub: `${tag}-3`, email: `${tag}-3@x.co` })).passwordHash, "mine");
 });

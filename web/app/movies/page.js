@@ -7,13 +7,13 @@ export const revalidate = 3600;
 export const metadata = {
   title: "Watch Free Movies Online — Free Movies to Stream | Offstream",
   description:
-    "Watch free movies online in HD on Offstream - offstream.co. Stream thousands of free full movies, Hollywood hits, Bollywood cinema, and Hindi dubbed movies ads-free.",
+    "Watch free movies online in HD on Offstream - offstream.co. Stream thousands of free full movies, Hollywood hits, Bollywood cinema, and Hindi dubbed movies.",
   alternates: {
     canonical: "https://offstream.co/movies",
   },
   openGraph: {
     title: "Watch Free Movies Online — Free Movies to Stream | Offstream",
-    description: "Stream free full movies online in HD with zero ads on Offstream.",
+    description: "Stream free full movies online in HD on Offstream.",
     url: "https://offstream.co/movies",
     siteName: "Offstream",
   },

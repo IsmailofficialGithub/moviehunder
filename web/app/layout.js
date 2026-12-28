@@ -23,7 +23,7 @@ export const metadata = {
     template: "%s · Offstream",
   },
   description:
-    "Watch free movies and TV shows online on Offstream - offstream.co. Stream thousands of free full movies, Hollywood blockbusters, Bollywood cinema, Hindi dubbed releases, and TV series in HD with zero ads.",
+    "Watch free movies and TV shows online on Offstream - offstream.co. Stream thousands of free full movies, Hollywood blockbusters, Bollywood cinema, Hindi dubbed releases, and TV series in HD.",
   keywords: [
     "Watch Free Movies and TV Shows Online",
     "Watch Free Movies Online",
@@ -82,7 +82,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Offstream — Watch Free Movies & TV Series Online",
     description:
-      "Watch Hollywood, Bollywood, and Hindi dubbed movies & TV series free with no ads on Offstream - offstream.co.",
+      "Watch Hollywood, Bollywood, and Hindi dubbed movies & TV series free on Offstream - offstream.co.",
     images: ["/brand/logo-full.png"],
   },
   verification: {
@@ -126,7 +126,7 @@ const jsonLd = {
       name: "Offstream",
       alternateName: ["offstream.co", "Offstream Movies", "Movies Hunder", "MovieHunter", "OffStream"],
       description:
-        "Watch free movies and series online on Offstream - offstream.co. Stream Hollywood, Bollywood, Hindi dubbed movies, and TV shows ads-free.",
+        "Watch free movies and series online on Offstream - offstream.co. Stream Hollywood, Bollywood, Hindi dubbed movies, and TV shows.",
       potentialAction: {
         "@type": "SearchAction",
         target: {
