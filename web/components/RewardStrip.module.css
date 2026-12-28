@@ -19,10 +19,8 @@
   line-height: 1.35;
 }
 
-.stripTime {
+.stripNote {
   color: var(--accent-light);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .stripBtn {
@@ -46,101 +44,6 @@
   cursor: pointer;
 }
 
-/* Title, player and party pages: full screen */
-.screen {
-  position: relative;
-  display: grid;
-  align-items: center;
-  min-height: calc(100dvh - var(--header-h) - 120px);
-  padding: clamp(28px, 5vw, 72px);
-  border-radius: 18px;
-  overflow: hidden;
-  isolation: isolate;
-  background: linear-gradient(120deg, var(--night), var(--primary) 140%);
-}
-
-.full {
-  min-height: calc(100dvh - 53px);
-  border-radius: 0;
-}
-
-.backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 25%;
-}
-
-.backdrop + .inner::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--night) 96%, transparent) 25%, color-mix(in srgb, var(--night-2) 80%, transparent));
-}
-
-.inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 340px);
-  align-items: center;
-  gap: clamp(32px, 6vw, 96px);
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-}
-
-.heading {
-  margin: 0;
-  font-size: clamp(34px, 5vw, 64px);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-.lead {
-  max-width: 48ch;
-  margin: 16px 0 32px;
-  color: var(--soft-text);
-  font-size: 16px;
-  line-height: 1.55;
-}
-
-.lead strong {
-  color: #fff;
-}
-
-.clock {
-  display: flex;
-  gap: clamp(16px, 3vw, 36px);
-}
-
-.unit {
-  display: grid;
-  gap: 4px;
-}
-
-.num {
-  font-size: clamp(36px, 5vw, 60px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.label {
-  color: var(--soft-text);
-  font-size: 13px;
-}
-
-.rewardCol {
-  display: grid;
-  gap: 16px;
-}
-
 /* The card: purple front, gold back; claiming flips it. */
 .stage {
   position: relative;
@@ -156,10 +59,6 @@
 
 .flipped {
   transform: rotateY(180deg);
-}
-
-.busy {
-  animation: charge 0.5s ease-in-out infinite alternate;
 }
 
 .fresh {
@@ -264,15 +163,6 @@
   animation: burst 1.5s calc(0.38s + var(--d)) cubic-bezier(0.16, 0.8, 0.3, 1);
 }
 
-@keyframes charge {
-  from {
-    transform: scale(1) rotate(-0.8deg);
-  }
-  to {
-    transform: scale(0.97) rotate(0.8deg);
-  }
-}
-
 @keyframes reveal {
   from {
     transform: scale(0.92) rotateY(0deg);
@@ -332,13 +222,6 @@
   letter-spacing: -0.02em;
 }
 
-.note {
-  margin: 0;
-  color: var(--soft-text);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
 .cta {
   display: grid;
   place-items: center;
@@ -378,27 +261,9 @@
   .stripText {
     flex-direction: column;
   }
-
-  .screen:not(.full) {
-    min-height: 0;
-  }
-
-  .screen {
-    padding: 32px 20px;
-  }
-
-  .inner {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rewardCol {
-    width: 100%;
-    max-width: 360px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .busy,
   .fresh,
   .fresh .sheen {
     animation: none;

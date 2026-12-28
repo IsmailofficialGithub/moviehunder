@@ -1,4 +1,4 @@
-import { MaintenanceStrip } from "../components/Maintenance";
+import RewardStrip from "../components/RewardStrip";
 import CatalogRows from "../components/CatalogRows";
 import EmptyState from "../components/EmptyState";
 import { getHome } from "../lib/api";
@@ -31,7 +31,7 @@ export default async function HomePage() {
     const data = (await getPrimaryHomeSections()) || (await getHome());
     return (
       <main className="page">
-        <CatalogRows sections={data.sections || []} showHero afterHero={<MaintenanceStrip />} />
+        <CatalogRows sections={data.sections || []} showHero afterHero={<RewardStrip />} />
         <BannerAd468x60 />
         <HomeSeoSection />
         <NativeBannerAd />

@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { googleStartUrl } from "../lib/auth";
-import { isMaintenancePath } from "../lib/maintenance";
 import styles from "./GuestSignInPrompt.module.css";
 
 const STORAGE_KEY = "mh.guest_signin_prompt.dismissed_at";
@@ -23,7 +22,6 @@ export default function GuestSignInPrompt() {
     }
 
     if (
-      isMaintenancePath(pathname) ||
       pathname?.startsWith("/login") ||
       pathname?.startsWith("/signup") ||
       pathname?.startsWith("/auth")
