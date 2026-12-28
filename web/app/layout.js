@@ -10,7 +10,6 @@ import GuestSyncWorker from "../components/GuestSyncWorker";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import NavigationProgressBar from "../components/NavigationProgressBar";
 import { HoverPreviewProvider } from "../components/HoverPreview";
-import MaintenanceBanner from "../components/MaintenanceBanner";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://offstream.co";
@@ -226,7 +225,6 @@ export default function RootLayout({ children }) {
           <NavigationProgressBar />
         </Suspense>
         <AuthProvider>
-          <MaintenanceBanner />
           <GlobalAds />
           <GuestSyncWorker />
           <SiteHeader />
