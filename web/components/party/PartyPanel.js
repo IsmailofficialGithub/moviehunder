@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, Check, LogOut, Power, Share2, Users, MessageCircle, Mic, MicOff, Lock, Globe, Settings } from "lucide-react";
 import VoiceBar from "./VoiceBar";
 import Avatar, { hueFor } from "./Avatar";
+import FounderBadge from "../FounderBadge";
 import { partyShareLink, updatePartySettings } from "../../lib/party/api";
 import styles from "./party.module.css";
 
@@ -326,7 +327,7 @@ function PeopleTab({ members, you, isHost, actions, voice, myRole }) {
             <div className={styles.memberInfo}>
               <div className={styles.memberName}>
                 {m.name}
-                {isMe && " (you)"}
+                {isMe && " (you)"} {m.founder && <FounderBadge compact />}
                 {m.role !== "VIEWER" && <span className={styles.badge}>{m.role === "HOST" ? "HOST" : "CO-HOST"}</span>}
                 {voice?.mics?.[m.userId] ? (
                   <Mic size={12} style={{ marginLeft: 6, verticalAlign: -1 }} aria-label="Mic on" />

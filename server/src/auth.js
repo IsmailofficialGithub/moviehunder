@@ -175,31 +175,12 @@ export async function handleSignup(request) {
   const prisma = getPrisma();
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    // If Google-only account, allow setting password + send verify if needed
+    // Never set a password here: knowing an email address doesn't prove it's theirs.
     if (!existing.passwordHash) {
-      const passwordHash = await argon2.hash(password);
-      const user = await prisma.user.update({
-        where: { id: existing.id },
-        data: {
-          passwordHash,
-          displayName: displayName || existing.displayName,
-        },
-      });
-      if (!user.emailVerifiedAt) {
-        await createAndSendVerifyToken(user).catch((e) =>
-          console.error("[auth/signup] mail", e)
-        );
-      }
-      const tokens = await issueTokens(user, request.headers.get("user-agent"));
       return {
-        status: 200,
+        status: 409,
         body: {
-          ok: true,
-          linked: true,
-          message: user.emailVerifiedAt
-            ? "Password set on existing Google account"
-            : "Password set — check email to verify",
-          ...tokens,
+          error: "This email already uses Google. Continue with Google, then set a password in Settings.",
         },
       };
     }
@@ -495,7 +476,7 @@ export async function handleGoogleStart(request) {
   };
 }
 
-async function upsertGoogleUser(profile, { linkUserId = null } = {}) {
+export async function upsertGoogleUser(profile, { linkUserId = null } = {}) {
   const prisma = getPrisma();
   const email = normalizeEmail(profile.email);
   const providerUserId = String(profile.sub || profile.id || "");
@@ -535,12 +516,17 @@ async function upsertGoogleUser(profile, { linkUserId = null } = {}) {
   // Same-email linking
   let user = await prisma.user.findUnique({ where: { email } });
   if (user) {
+    // Google proves who owns this address. If it was never verified, someone else may have registered
+    // it, so drop their password and sessions before the owner gets the account.
+    const unproven = !user.emailVerifiedAt;
+    if (unproven) await prisma.session.deleteMany({ where: { userId: user.id } });
     await prisma.oAuthAccount.create({
       data: { provider: "google", providerUserId, userId: user.id },
     });
     return prisma.user.update({
       where: { id: user.id },
       data: {
+        ...(unproven ? { passwordHash: null } : {}),
         emailVerifiedAt: user.emailVerifiedAt || new Date(),
         displayName: user.displayName || profile.name || null,
         avatarUrl: user.avatarUrl || profile.picture || null,

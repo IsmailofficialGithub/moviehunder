@@ -28,7 +28,7 @@ export default function SiteFooter() {
               <span className={styles.brandName}>Offstream</span>
             </div>
             <p className={styles.brandDesc}>
-              Watch free movies and TV series online on Offstream - offstream.co. Stream Hollywood, Bollywood, Hindi dubbed movies, and top series with no ads.
+              Watch free movies and TV series online on Offstream - offstream.co. Stream Hollywood, Bollywood, Hindi dubbed movies, and top series.
             </p>
           </div>
 

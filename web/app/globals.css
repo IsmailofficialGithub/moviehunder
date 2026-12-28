@@ -21,6 +21,24 @@
   --page-pad: 28px;
 }
 
+/* Founding Member gold theme */
+:root[data-theme="gold"] {
+  --primary: #5c3d00;
+  --secondary: #e8c25a;
+  --accent: #7d5600;
+  --accent-light: #f1d27a;
+  --accent-muted: rgba(232, 194, 90, 0.15);
+  --accent-border: rgba(232, 194, 90, 0.45);
+}
+
+:root[data-theme="gold"],
+:root[data-theme="gold"] body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(140, 96, 0, 0.32), transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, rgba(181, 129, 20, 0.2), transparent 50%),
+    var(--bg);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -274,4 +292,22 @@ media-time-range {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border-width: 0;
+}
+
+.ad-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 16px 0;
+}
+
+.ad-container iframe {
+  border: 0;
+}
+
+/* The banner is a fixed 468px wide, too wide for phones. */
+@media (max-width: 520px) {
+  .banner-ad-468x60 {
+    display: none;
+  }
 }

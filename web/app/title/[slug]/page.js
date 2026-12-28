@@ -49,7 +49,7 @@ export async function generateMetadata({ params }) {
       meta?.intro ||
       detail?.description ||
       detail?.overview ||
-      `Watch ${name}${releaseYear ? ` (${releaseYear})` : ""} online free in HD on Offstream. Stream Hollywood, Bollywood, and TV series ads-free.`;
+      `Watch ${name}${releaseYear ? ` (${releaseYear})` : ""} online free in HD on Offstream. Stream Hollywood, Bollywood, and TV series.`;
     const poster =
       meta?.poster ||
       meta?.cover ||
@@ -106,7 +106,7 @@ export async function generateMetadata({ params }) {
     const fallbackName = cleanSlugName(decoded);
     return {
       title: `${fallbackName} - Watch Free Online | Offstream`,
-      description: `Watch ${fallbackName} online free in HD on Offstream. Stream Hollywood, Bollywood, and series ads-free.`,
+      description: `Watch ${fallbackName} online free in HD on Offstream. Stream Hollywood, Bollywood, and series.`,
       alternates: {
         canonical: `${siteUrl}/title/${encodeURIComponent(decoded)}`,
       },

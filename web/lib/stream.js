@@ -34,8 +34,8 @@ export async function resolveStreams({ subjectId, detailPath, se = 0, ep = 0, se
       )}&detailPath=${encodeURIComponent(detailPath)}&se=${se}&ep=${ep}&server=${encodeURIComponent(
         server
       )}&title=${encodeURIComponent(title)}&lang=${encodeURIComponent(lang)}`;
-      // Give a silent server 15s, then fall through to the relay/worker path below.
-      const res = await fetch(bffUrl, { signal: AbortSignal.timeout(15000) });
+      // Give a silent server 20s, then fall through to the relay/worker path below.
+      const res = await fetch(bffUrl, { signal: AbortSignal.timeout(20000) });
       if (res.ok) {
         const bffData = await res.json();
         if (Array.isArray(bffData.sources) && bffData.sources.length > 0) {

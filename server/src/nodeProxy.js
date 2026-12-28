@@ -12,6 +12,7 @@ export function isProxiedApiPath(pathname) {
     p.startsWith("/api/household") ||
     p.startsWith("/api/profiles") ||
     p.startsWith("/api/party") ||
+    p.startsWith("/api/rewards") ||
     p.startsWith("/api/watchlist")
   );
 }

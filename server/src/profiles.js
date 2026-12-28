@@ -9,6 +9,7 @@ import { jwtSecret, requireUser } from "./auth.js";
 import { getPrisma, dbConfigured } from "./db.js";
 import { getRedis } from "./redis.js";
 import { getPlanLimits } from "./planLimits.js";
+import { FOUNDER_EXTRA_PROFILES, isFounder, isFounderAvatar } from "./rewards.js";
 import { sendPinResetEmail } from "./mail.js";
 
 const PIN_MAX_ATTEMPTS = 5;
@@ -117,6 +118,12 @@ export async function resolveUserProfile(prisma, userId, profileId) {
 
 // Fetch user plan limits from Account or fallback to STANDARD
 async function getUserPlanLimits(prisma, userId) {
+  const plan = await getAccountPlan(prisma, userId);
+  if (!(await isFounder(prisma, userId))) return plan;
+  return { ...plan, maxProfiles: plan.maxProfiles + FOUNDER_EXTRA_PROFILES };
+}
+
+async function getAccountPlan(prisma, userId) {
   try {
     const account = await prisma.account.findFirst({
       where: {
@@ -308,6 +315,9 @@ export async function handleCreateProfile(request) {
   const isKids = Boolean(body.isKids);
   const avatarUrl = body.avatarUrl ? String(body.avatarUrl).trim() : null;
   const isPrimary = existingCount === 0;
+  if (isFounderAvatar(avatarUrl) && !(await isFounder(prisma, auth.user.id))) {
+    return { status: 403, body: { error: "This avatar is only for Founding Members" } };
+  }
 
   const created = await prisma.profile.create({
     data: {
@@ -363,6 +373,9 @@ export async function handleUpdateProfile(request, profileId) {
 
   if (body.avatarUrl !== undefined) {
     data.avatarUrl = body.avatarUrl ? String(body.avatarUrl).trim() : null;
+    if (isFounderAvatar(data.avatarUrl) && !(await isFounder(prisma, auth.user.id))) {
+      return { status: 403, body: { error: "This avatar is only for Founding Members" } };
+    }
   }
 
   if (body.isKids !== undefined) {

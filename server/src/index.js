@@ -32,6 +32,7 @@ import {
   requestContext,
 } from "./cors.js";
 import { isProxiedApiPath, proxyToNodeApi } from "./nodeProxy.js";
+import { adFrame } from "./adFrames.js";
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -350,6 +351,8 @@ async function handleRequest(request, env) {
 
     try {
       if (p === "/api") return handleRoot();
+      const ad = adFrame(p);
+      if (ad) return ad;
       if (p === "/home") return await handleHome();
       if (p === "/home/sections") return await handleHomeSections();
       if (p === "/home/banner") return await handleHomeBanner();

@@ -92,7 +92,8 @@ export async function GET(request) {
     // If Hindi is requested and Server 1 has no native Hindi dub, route directly to Server 2
     const forceServer2 = requestedServer === "2" || (isHindiRequested && !s1HasNativeHindi);
 
-    const fetchStreamAttempt = async (curSe, curEp) => {
+    // A link that isn't cached takes the API 3-5 s to find.
+    const fetchStreamAttempt = async (curSe, curEp, waitMs = 9000) => {
       const sp = `/api/stream/${encodeURIComponent(
         subjectId
       )}?detail_path=${encodeURIComponent(detailPath || subjectId)}&se=${curSe}&ep=${curEp}`;
@@ -122,7 +123,7 @@ export async function GET(request) {
       attempts.push(
         fetch(`${getApiBase()}${sp}`, {
           headers: serverHeaders,
-          signal: AbortSignal.timeout(2800),
+          signal: AbortSignal.timeout(waitMs),
         }).then(async (r) => {
           if (!r.ok) throw new Error("api failed");
           const d = await r.json();
@@ -146,7 +147,7 @@ export async function GET(request) {
       if (se === "0" && ep === "0") {
         resolved = await fetchStreamAttempt("0", "0");
         if (!resolved) {
-          resolved = await fetchStreamAttempt("1", "1");
+          resolved = await fetchStreamAttempt("1", "1", 5000);
         }
       } else {
         resolved = await fetchStreamAttempt(se, ep);

@@ -11,14 +11,14 @@ export const revalidate = 3600;
 export const metadata = {
   title: "Offstream — Watch Free Movies and TV Shows Online",
   description:
-    "Stream thousands of free movies and TV shows online in HD on Offstream with zero ads. Free Hollywood, Bollywood, and trending series.",
+    "Stream thousands of free movies and TV shows online in HD on Offstream. Free Hollywood, Bollywood, and trending series.",
   alternates: {
     canonical: "https://offstream.co",
   },
   openGraph: {
     title: "Offstream — Watch Free Movies and TV Shows Online",
     description:
-      "Watch free movies and TV shows online on Offstream - offstream.co. Stream thousands of free full movies in HD with zero ads.",
+      "Watch free movies and TV shows online on Offstream - offstream.co. Stream thousands of free full movies in HD.",
     url: "https://offstream.co",
     siteName: "Offstream",
     type: "website",
