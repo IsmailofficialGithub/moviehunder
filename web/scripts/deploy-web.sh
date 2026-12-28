@@ -1,66 +1,49 @@
 #!/usr/bin/env bash
-# Deploy the offstream.co website on the server (runs as the deployer user, piped in over SSH by
-# .github/workflows/deploy-web.yml). Builds in a separate folder while the live site keeps serving,
-# swaps the build in, reloads PM2, and rolls back if the new build doesn't answer.
+# Deploy the offstream.co website as a Docker container (runs as the deployer user, piped in over SSH
+# by .github/workflows/deploy-web.yml). Builds while the live site keeps serving, then swaps the
+# container, and goes back to the previous image (or PM2, the first time) if the new one isn't healthy.
 set -euo pipefail
 
 APP_DIR=/srv/ismail_data/movie_hunder_web
 WEB="$APP_DIR/web"
-BUILD="$APP_DIR/.build"
-PORT=3030
+STATE_FILE="$APP_DIR/.release" # tag of the image that is live
 NAME=moviehunter-web
-export NEXT_TELEMETRY_DISABLED=1
 
 cd "$APP_DIR"
 git fetch -q origin main
 git reset -q --hard origin/main
-echo "Deploying $(git log -1 --format='%h %s')"
+TAG=$(git rev-parse --short=12 HEAD)
+PREVIOUS=$(cat "$STATE_FILE" 2>/dev/null || true)
+echo "Deploying $(git log -1 --format='%h %s') (previous: ${PREVIOUS:-PM2})"
 
-# Build in a copy so the running site is untouched until the swap.
-mkdir -p "$BUILD"
-rsync -a --delete --exclude node_modules --exclude .next --exclude .lock.installed "$WEB/" "$BUILD/"
-cp "$WEB/.env.production.local" "$BUILD/.env.production.local"
-cd "$BUILD"
-if ! cmp -s package-lock.json .lock.installed 2>/dev/null; then
-  npm ci --no-audit --no-fund --loglevel=error
-  cp package-lock.json .lock.installed
-fi
-npm run build
+compose() { RELEASE="$1" docker compose -f "$WEB/docker-compose.prod.yml" "${@:2}"; }
+under_pm2() { pm2 describe "$NAME" >/dev/null 2>&1; }
 
-# Runtime dependencies for the live folder.
-cd "$WEB"
-if ! cmp -s package-lock.json .lock.installed 2>/dev/null; then
-  npm ci --no-audit --no-fund --loglevel=error
-  cp package-lock.json .lock.installed
-fi
+mkdir -p "$WEB/.data"
+# Host network: the build asks the API on 127.0.0.1 for the pages it prepares in advance.
+docker build -q --network host --secret "id=web_env,src=$WEB/.env.production.local" -t "$NAME:$TAG" "$WEB"
 
-# Swap the build in (keep the previous one for rollback).
-if [ -d "$WEB/.next" ]; then
-  rm -rf "$WEB/.next.prev"
-  mv "$WEB/.next" "$WEB/.next.prev"
-fi
-cp -a "$BUILD/.next" "$WEB/.next"
+# The first time, PM2 still owns the port.
+if under_pm2; then pm2 stop "$NAME" >/dev/null; fi
 
-if pm2 describe "$NAME" >/dev/null 2>&1; then
-  pm2 reload "$NAME" --update-env
-else
-  pm2 start node_modules/next/dist/bin/next --name "$NAME" --max-memory-restart 1500M -- start -p "$PORT" -H 127.0.0.1
-fi
-pm2 save >/dev/null
-
-# Health check; roll back on failure.
-for _ in $(seq 1 30); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
-    echo "Website is up."
-    exit 0
+if compose "$TAG" up -d --wait --wait-timeout 90; then
+  echo "$TAG" > "$STATE_FILE"
+  if under_pm2; then
+    pm2 delete "$NAME" >/dev/null
+    pm2 save >/dev/null
   fi
-  sleep 2
-done
+  # Keep this release and the previous one for rollback.
+  docker images "$NAME" --format '{{.Repository}}:{{.Tag}}' | grep -vE ":($TAG|${PREVIOUS:-none})$" | xargs -r docker rmi >/dev/null 2>&1 || true
+  echo "Website is up."
+  exit 0
+fi
 
-echo "New build did not answer; rolling back." >&2
-if [ -d "$WEB/.next.prev" ]; then
-  rm -rf "$WEB/.next"
-  mv "$WEB/.next.prev" "$WEB/.next"
-  pm2 reload "$NAME" --update-env
+echo "New container is not healthy; rolling back." >&2
+compose "$TAG" logs --tail 40 >&2 || true
+if [ -n "$PREVIOUS" ]; then
+  compose "$PREVIOUS" up -d
+else
+  compose "$TAG" down || true
+  if under_pm2; then pm2 start "$NAME" >/dev/null; fi
 fi
 exit 1
