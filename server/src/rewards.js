@@ -3,8 +3,7 @@ import crypto from "node:crypto";
 import { requireUser } from "./auth.js";
 import { getPrisma } from "./db.js";
 
-// Founding Members are the accounts created before videos reopened.
-// Same moment as MAINTENANCE_ENDS_AT in web/lib/maintenance.js.
+// Any account can claim. For gifts claimed before this moment, the ad-free days start here.
 export const REOPEN_AT = Date.UTC(2026, 11, 31, 10, 0, 0);
 export const FOUNDER_AD_FREE_DAYS = 30;
 export const FOUNDER_EXTRA_PROFILES = 2;
@@ -16,8 +15,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const INVITE_WINDOW_MS = 7 * DAY_MS;
 
 /**
- * End of the ad-free time. The first 30 days start when videos reopen, so none are lost to the
- * maintenance; each friend adds 7 days, counted from that friend's date if the time had run out.
+ * End of the ad-free time. The first 30 days start at the claim, or at REOPEN_AT for earlier
+ * claims; each friend adds 7 days, counted from that friend's date if the time had run out.
  */
 export function adFreeUntil(claimedAt, inviteDates = []) {
   let until = Math.max(REOPEN_AT, new Date(claimedAt).getTime()) + FOUNDER_AD_FREE_DAYS * DAY_MS;
@@ -50,7 +49,7 @@ export async function isFounder(prisma, userId) {
 async function rewardView(prisma, user) {
   const reward = await prisma.founderReward.findUnique({ where: { userId: user.id } });
   if (!reward) {
-    return { claimed: false, canClaim: user.createdAt.getTime() < REOPEN_AT };
+    return { claimed: false, canClaim: true };
   }
   const invites = await prisma.inviteReward.findMany({
     where: { inviterUserId: user.id },
@@ -86,9 +85,6 @@ export async function handleGetReward(request) {
 export async function handleClaimReward(request) {
   const auth = await requireUser(request);
   if (!auth.ok) return { status: auth.status, body: { error: auth.error } };
-  if (auth.user.createdAt.getTime() >= REOPEN_AT) {
-    return { status: 403, body: { error: "This gift was for members who joined before we reopened." } };
-  }
   const prisma = getPrisma();
   // skipDuplicates: a double click or a second tab must not fail or change the first claim.
   await prisma.founderReward.createMany({

@@ -19,6 +19,8 @@ test("ad-free days start at reopening, and friends add to them", () => {
   assert.equal(daysAfterReopen(adFreeUntil(claimed, [new Date(REOPEN_AT + DAY)])), 37);
   // The time had run out: the friend's 7 days count from the day they joined.
   assert.equal(daysAfterReopen(adFreeUntil(claimed, [new Date(REOPEN_AT + 50 * DAY)])), 57);
+  // A later claim gets its full 30 days from that day.
+  assert.equal(daysAfterReopen(adFreeUntil(new Date(REOPEN_AT + 10 * DAY))), 40);
   const many = Array.from({ length: 40 }, () => new Date(REOPEN_AT));
   assert.equal(daysAfterReopen(adFreeUntil(claimed, many)), 30 + 7 * MAX_INVITE_BONUSES);
 });
@@ -82,7 +84,8 @@ test("claim, limits and invites against the database", { skip: !live }, async (t
   assert.equal((await call(founder, "POST", "/api/profiles", { name: "P6" })).status, 403);
 
   const late = await addUser(`late-${tag}@x.co`, { createdAt: new Date(REOPEN_AT + DAY) });
-  assert.equal((await call(late, "POST", "/api/rewards/claim")).status, 403);
+  assert.equal((await call(late, "GET", "/api/rewards")).body.canClaim, true, "new accounts can claim too");
+  assert.equal((await call(late, "POST", "/api/rewards/claim")).body.claimed, true);
 
   const { code } = one.body.invite;
   const redeem = (user, c = code) => call(user, "POST", "/api/rewards/invite", { code: c });
