@@ -1723,3 +1723,36 @@ button.downloadBtn {
     padding: 4px 7px;
   }
 }
+
+/* Winter: snow piled on top of the player and frosted panels. Nothing covers the video. */
+:global(:root[data-season="winter"]) .playerStickyWrapper::before {
+  content: "";
+  position: absolute;
+  inset: auto 6px calc(100% - 2px);
+  height: 13px;
+  border-radius: 0 0 10px 10px;
+  background:
+    linear-gradient(#f4fbff, #dff1fb) 0 0 / 100% 5px no-repeat,
+    url("/winter/snowcap.svg") 0 0 / 420px 13px repeat-x;
+  transform: scaleY(-1);
+  pointer-events: none;
+}
+
+:global(:root[data-season="winter"]) .playerWrapper {
+  box-shadow:
+    0 0 0 1px rgba(var(--tint), 0.45),
+    0 0 44px rgba(var(--tint), 0.22),
+    0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+:global(:root[data-season="winter"]) .panelCard {
+  border-color: rgba(var(--tint), 0.28);
+}
+
+:global(:root[data-season="winter"]) .seasonTag,
+:global(:root[data-season="winter"]) .underPlayerBar,
+:global(:root[data-season="winter"]) .panelSubtitle,
+:global(:root[data-season="winter"]) .sourceMeta,
+:global(:root[data-season="winter"]) .errorBox {
+  color: var(--muted);
+}
