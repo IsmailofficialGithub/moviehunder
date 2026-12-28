@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Download } from "lucide-react";
+import { Download, Mic } from "lucide-react";
 import { searchSuggest } from "../lib/api";
 import { filterSafeSuggestions, isSafeSearchBlocked } from "../lib/contentFilter";
 import { getGithubUrl } from "../lib/config";
@@ -40,7 +40,164 @@ export default function SiteHeader() {
   const [history, setHistory] = useState([]);
   const [open, setOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const [voiceBars, setVoiceBars] = useState([0.22, 0.22, 0.22, 0.22, 0.22]);
+  const recognitionRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const micStreamRef = useRef(null);
+  const rafRef = useRef(null);
+  // Bumped on every start/stop, so a microphone that opens after "stop" is closed again.
+  const meterRunRef = useRef(0);
+  const goSearchRef = useRef(null);
+
+  const stopAudioMeter = useCallback(() => {
+    meterRunRef.current += 1;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((t) => t.stop());
+      micStreamRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    setVoiceBars([0.22, 0.22, 0.22, 0.22, 0.22]);
+  }, []);
+
+  const startAudioMeter = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+    const run = ++meterRunRef.current;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (run !== meterRunRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      micStreamRef.current = stream;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.72;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const bins = [1, 3, 5, 7, 9];
+      const tick = () => {
+        analyser.getByteFrequencyData(data);
+        setVoiceBars(
+          bins.map((idx) => {
+            const norm = (data[idx] || 0) / 255;
+            return Math.max(0.2, Math.min(1, 0.2 + norm * 1.15));
+          })
+        );
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    } catch {
+      // If mic meter is unavailable, SpeechRecognition still works without waves.
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
+      stopAudioMeter();
+    };
+  }, [stopAudioMeter]);
+
+  const stopVoiceSearch = useCallback(() => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {}
+    recognitionRef.current = null;
+    stopAudioMeter();
+    setVoiceListening(false);
+  }, [stopAudioMeter]);
+
+  const toggleVoiceSearch = useCallback(() => {
+    if (voiceListening) {
+      stopVoiceSearch();
+      return;
+    }
+    const SR =
+      typeof window !== "undefined" &&
+      (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SR) {
+      setVoiceError("Voice search isn't supported in this browser.");
+      return;
+    }
+    setVoiceError("");
+    const rec = new SR();
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 3;
+
+    let finalTranscript = "";
+    rec.onstart = () => {
+      setVoiceListening(true);
+      startAudioMeter();
+    };
+    rec.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        const text = (res?.[0]?.transcript || "").trim();
+        if (res.isFinal) {
+          finalTranscript = `${finalTranscript} ${text}`.trim();
+        } else {
+          interim = `${interim} ${text}`.trim();
+        }
+      }
+      const live = `${finalTranscript} ${interim}`.trim().replace(/[.,!?]+$/g, "");
+      if (live) setQ(live);
+    };
+    rec.onerror = (event) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setVoiceError("Microphone permission denied.");
+      } else if (event.error === "no-speech") {
+        setVoiceError("Didn't hear anything. Try again.");
+      } else if (event.error !== "aborted") {
+        setVoiceError("Voice capture failed. Try again.");
+      }
+      stopAudioMeter();
+      setVoiceListening(false);
+      recognitionRef.current = null;
+    };
+    rec.onend = () => {
+      stopAudioMeter();
+      setVoiceListening(false);
+      recognitionRef.current = null;
+      const cleaned = finalTranscript.trim().replace(/[.,!?]+$/g, "");
+      if (cleaned) {
+        setQ(cleaned);
+        goSearchRef.current?.(cleaned);
+      }
+    };
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+    } catch {
+      stopAudioMeter();
+      setVoiceListening(false);
+      recognitionRef.current = null;
+    }
+  }, [voiceListening, stopVoiceSearch, startAudioMeter, stopAudioMeter]);
   const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (!voiceError) return;
+    const t = setTimeout(() => setVoiceError(""), 5000);
+    return () => clearTimeout(t);
+  }, [voiceError]);
   const [pending, startTransition] = useTransition();
   const timer = useRef(null);
   const abortRef = useRef(null);
@@ -313,6 +470,9 @@ export default function SiteHeader() {
       router.push(href);
     });
   };
+  useEffect(() => {
+    goSearchRef.current = goSearch;
+  });
 
   const removeHistory = (item) => {
     const updated = removeSearchHistory(item);
@@ -487,6 +647,27 @@ export default function SiteHeader() {
                     </svg>
                   </button>
                 ) : null}
+                <button
+                  type="button"
+                  className={`${styles.voiceBtn} ${voiceListening ? styles.voiceBtnActive : ""}`}
+                  aria-label={voiceListening ? "Stop voice search" : "Voice search"}
+                  title={voiceListening ? "Listening… click to stop" : "Search by voice"}
+                  onClick={toggleVoiceSearch}
+                >
+                  {voiceListening ? (
+                    <span className={styles.voiceWaves} aria-hidden>
+                      {voiceBars.map((level, i) => (
+                        <span
+                          key={i}
+                          className={styles.voiceWaveBar}
+                          style={{ transform: `scaleY(${level})` }}
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <Mic size={15} />
+                  )}
+                </button>
                 <button
                   type="submit"
                   className={styles.searchSubmit}
@@ -860,6 +1041,8 @@ export default function SiteHeader() {
       </div>
     </header>
 
+    {voiceError ? <p role="alert" className={styles.voiceError}>{voiceError}</p> : null}
+
     {mounted && mobileSearchOpen && typeof document !== "undefined"
       ? createPortal(
           <div className={styles.mobileOverlay} role="dialog" aria-modal="true" aria-label="Search">
@@ -923,6 +1106,27 @@ export default function SiteHeader() {
                       </svg>
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    className={`${styles.voiceBtn} ${voiceListening ? styles.voiceBtnActive : ""}`}
+                    aria-label={voiceListening ? "Stop voice search" : "Voice search"}
+                    title={voiceListening ? "Listening… click to stop" : "Search by voice"}
+                    onClick={toggleVoiceSearch}
+                  >
+                    {voiceListening ? (
+                    <span className={styles.voiceWaves} aria-hidden>
+                      {voiceBars.map((level, i) => (
+                        <span
+                          key={i}
+                          className={styles.voiceWaveBar}
+                          style={{ transform: `scaleY(${level})` }}
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <Mic size={15} />
+                  )}
+                  </button>
                   <button
                     type="submit"
                     className={styles.searchSubmit}

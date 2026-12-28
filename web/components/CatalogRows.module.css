@@ -1,3 +1,43 @@
+.categoryBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px var(--page-pad) 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.categoryBar::-webkit-scrollbar {
+  display: none;
+}
+
+.categoryChip {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.categoryChip:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.categoryChipActive {
+  background: #fff;
+  color: #111;
+  border-color: #fff;
+  font-weight: 600;
+}
+
 .row {
   margin: 8px 0 28px;
   width: 100%;

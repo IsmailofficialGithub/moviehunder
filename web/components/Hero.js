@@ -156,11 +156,11 @@ export default function Hero({ items = [] }) {
         resetTimer();
       }}
     >
-      {item.poster_url ? (
+      {item.backdrop_url || item.poster_url ? (
         <div className={styles.media} key={item.slug || index}>
           {!imgError ? (
             <Image
-              src={item.poster_url}
+              src={item.backdrop_url || item.poster_url}
               alt={
                 item.name
                   ? `${item.name} - Watch Free on Offstream`
@@ -169,15 +169,15 @@ export default function Hero({ items = [] }) {
               fill
               priority={index === 0}
               fetchPriority={index === 0 ? "high" : "auto"}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1200px"
-              quality={70}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1280px"
+              quality={80}
               className={styles.image}
               onError={() => setImgError(true)}
             />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={item.poster_url}
+              src={item.backdrop_url || item.poster_url}
               alt={
                 item.name
                   ? `${item.name} - Watch Free on Offstream`

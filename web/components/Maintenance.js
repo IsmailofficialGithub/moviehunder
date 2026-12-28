@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Check, Gift } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { getStoredSession, refreshSession } from "../lib/auth";
-import { MAINTENANCE_ENDS_AT } from "../lib/maintenance";
+import { MAINTENANCE_ENDS_AT, isMaintenance } from "../lib/maintenance";
 import styles from "./Maintenance.module.css";
 
 async function rewardRequest(method) {
@@ -26,8 +26,12 @@ async function rewardRequest(method) {
 
 // Milliseconds left; null until mounted, so server and browser render the same markup.
 function useTimeLeft() {
-  const [left, setLeft] = useState(null);
+  const [left, setLeft] = useState(() => (isMaintenance() ? null : 0));
   useEffect(() => {
+    if (!isMaintenance()) {
+      setLeft(0);
+      return;
+    }
     const tick = () => setLeft(Math.max(0, MAINTENANCE_ENDS_AT - Date.now()));
     tick();
     const t = setInterval(tick, 1000);

@@ -198,6 +198,76 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
+.voiceBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    color 0.12s,
+    background 0.12s,
+    box-shadow 0.12s;
+}
+
+.voiceBtn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.voiceBtnActive {
+  width: 38px;
+  border-radius: 9999px;
+  color: #fff;
+  background: #e11d48;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.28);
+  animation: voicePulse 1.2s ease-in-out infinite;
+}
+
+.voiceError {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  z-index: 10000;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+
+.voiceWaves {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  height: 16px;
+}
+
+.voiceWaveBar {
+  width: 2.5px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #fff;
+  transform-origin: center;
+  transition: transform 0.08s ease-out;
+}
+
+@keyframes voicePulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.28); }
+  50% { box-shadow: 0 0 0 7px rgba(225, 29, 72, 0.12); }
+}
+
 .searchSubmit {
   border: 0;
   width: 38px;

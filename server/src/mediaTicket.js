@@ -3,10 +3,8 @@
 import crypto from "node:crypto";
 
 function getSecretKey() {
-  const secret =
-    process.env.APP_CLIENT_KEY ||
-    process.env.MEDIA_TICKET_SECRET ||
-    "moviehunter-internal-streaming-secret-key-32b";
+  const secret = process.env.APP_CLIENT_KEY || process.env.MEDIA_TICKET_SECRET;
+  if (!secret) throw new Error("APP_CLIENT_KEY (or MEDIA_TICKET_SECRET) must be set");
   return crypto.createHash("sha256").update(String(secret)).digest();
 }
 

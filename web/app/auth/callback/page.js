@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../components/AuthProvider";
-import { storeSession, verifyEmail } from "../../../lib/auth";
+import { exchangeSignInCode, storeSession, verifyEmail } from "../../../lib/auth";
 import { runFullSync } from "../../../lib/sync";
 import styles from "../../settings/settings.module.css";
 import authStyles from "../../login/auth.module.css";
@@ -14,6 +14,7 @@ function CallbackInner() {
   const { refresh } = useAuth();
   const [message, setMessage] = useState("Finishing sign-in…");
   const [error, setError] = useState("");
+  const usedCode = useRef("");
 
   useEffect(() => {
     let cancelled = false;
@@ -22,6 +23,10 @@ function CallbackInner() {
         const access = params.get("access_token");
         const refreshToken = params.get("refresh_token");
         const verify = params.get("verify");
+        const code = params.get("code");
+        // The code works once; a re-run of this effect must not spend it again.
+        if (code && usedCode.current === code) return;
+        usedCode.current = code || "";
 
         if (verify) {
           await verifyEmail(verify);
@@ -30,11 +35,9 @@ function CallbackInner() {
           return;
         }
 
-        if (access && refreshToken) {
-          storeSession({
-            access_token: access,
-            refresh_token: refreshToken,
-          });
+        if (code || (access && refreshToken)) {
+          if (code) await exchangeSignInCode(code);
+          else storeSession({ access_token: access, refresh_token: refreshToken });
           await refresh();
           runFullSync().catch(() => {});
           if (!cancelled) setMessage("Signed in. Redirecting…");
@@ -50,7 +53,8 @@ function CallbackInner() {
           setMessage("");
         }
       } catch (err) {
-        if (!cancelled) {
+        // A re-run skips a used code, so this run must still report its failure.
+        if (!cancelled || params.get("code")) {
           setError(err.message || "Callback failed");
           setMessage("");
         }
