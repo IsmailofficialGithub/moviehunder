@@ -1,27 +1,65 @@
-import fs from "fs/promises";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { NextResponse } from "next/server";
 
-const REWARDS_FILE = path.join(process.cwd(), "./.data/rewards.jsonl");
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-export async function POST(req) {
+// One JSON line per account, kept on the server outside the build output.
+const FILE = path.join(process.cwd(), ".data", "rewards.jsonl");
+let queue = Promise.resolve();
+
+function backendUrl() {
+  const env = (process.env.INTERNAL_API_BASE || process.env.NEXT_PUBLIC_API_BASE || "").replace(/\/+$/, "");
+  if (process.env.NODE_ENV === "production" && (!env || /127\.0\.0\.1|localhost/.test(env))) {
+    return "https://api.offstream.co";
+  }
+  return env || "http://127.0.0.1:8787";
+}
+
+// Who is asking comes from their session, never from the request body.
+async function getUser(request) {
+  const auth = request.headers.get("authorization") || "";
+  if (!/^Bearer \S+/.test(auth)) return null;
+  const headers = { Accept: "application/json", Authorization: auth };
+  const appKey = String(process.env.APP_CLIENT_KEY || "").trim();
+  if (appKey) headers["X-App-Key"] = appKey;
+  const res = await fetch(`${backendUrl()}/api/auth/me`, { headers, cache: "no-store", signal: AbortSignal.timeout(6000) });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`auth ${res.status}`);
+  return (await res.json())?.user || null;
+}
+
+async function hasClaimed(userId) {
+  const text = await fs.readFile(FILE, "utf8").catch((err) => {
+    if (err.code === "ENOENT") return "";
+    throw err;
+  });
+  return text.split("\n").some((line) => line && JSON.parse(line).userId === userId);
+}
+
+async function handle(request, save) {
   try {
-    const { email } = await req.json();
-    
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return Response.json({ error: "Valid email required" }, { status: 400 });
-    }
+    const user = await getUser(request);
+    if (!user?.id) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+    const userId = String(user.id);
+    if (!save) return NextResponse.json({ claimed: await hasClaimed(userId) });
 
-    // Ensure directory exists
-    const dir = path.dirname(REWARDS_FILE);
-    await fs.mkdir(dir, { recursive: true });
-
-    // Append to rewards file
-    const timestamp = new Date().toISOString();
-    await fs.appendFile(REWARDS_FILE, JSON.stringify({ email, timestamp }) + "\n");
-
-    return Response.json({ success: true, message: "Reward claimed successfully" });
-  } catch (error) {
-    console.error("Reward claim error:", error);
-    return Response.json({ error: "Failed to claim reward" }, { status: 500 });
+    // One at a time, so a double click can't store two claims.
+    const job = queue.then(async () => {
+      if (await hasClaimed(userId)) return;
+      await fs.mkdir(path.dirname(FILE), { recursive: true, mode: 0o700 });
+      const row = { userId, email: user.email, claimedAt: new Date().toISOString() };
+      await fs.appendFile(FILE, `${JSON.stringify(row)}\n`, { mode: 0o600 });
+    });
+    queue = job.catch(() => {});
+    await job;
+    return NextResponse.json({ claimed: true });
+  } catch (err) {
+    console.error("reward claim failed:", err?.message);
+    return NextResponse.json({ error: "Try again in a moment" }, { status: 502 });
   }
 }
+
+export const GET = (request) => handle(request, false);
+export const POST = (request) => handle(request, true);
