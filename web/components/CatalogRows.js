@@ -4,12 +4,13 @@ import { useState } from "react";
 import Hero from "./Hero";
 import ContinueWatchingRow from "./ContinueWatchingRow";
 import TitleCard from "./TitleCard";
+import TitleGrid from "./TitleGrid";
 import RowScroller from "./RowScroller";
 import LazyRow from "./LazyRow";
 import styles from "./CatalogRows.module.css";
 
 /** Fewer cards = fewer decoded images in memory */
-const MAX_PER_ROW = 12;
+const MAX_PER_ROW = 24;
 
 export default function CatalogRows({ sections = [], showHero = true }) {
   const [activeCategory, setActiveCategory] = useState("All");
@@ -50,28 +51,40 @@ export default function CatalogRows({ sections = [], showHero = true }) {
           ))}
         </nav>
       ) : null}
-      <ContinueWatchingRow />
-      {visibleRows.map((section, index) => (
-        <section
-          key={`${section.section || "row"}-${index}`}
-          className={styles.row}
-        >
-          <div className="row-head">
-            <h2>{section.section}</h2>
-            <span>{section.count || section.movies.length} titles</span>
-          </div>
-          <LazyRow minHeight={300}>
-            <RowScroller>
-              {section.movies.slice(0, MAX_PER_ROW).map((item, i) => (
-                <TitleCard
-                  key={item.slug || item.id || `${item.name}-${i}`}
-                  item={item}
-                />
-              ))}
-            </RowScroller>
-          </LazyRow>
-        </section>
-      ))}
+      {activeCategory === "All" ? (
+        <>
+          <ContinueWatchingRow />
+          {visibleRows.map((section, index) => (
+            <section
+              key={`${section.section || "row"}-${index}`}
+              className={styles.row}
+            >
+              <div className="row-head">
+                <h2>{section.section}</h2>
+                <span>{section.count || section.movies.length} titles</span>
+              </div>
+              <LazyRow minHeight={300}>
+                <RowScroller>
+                  {section.movies.slice(0, MAX_PER_ROW).map((item, i) => (
+                    <TitleCard
+                      key={item.slug || item.id || `${item.name}-${i}`}
+                      item={item}
+                    />
+                  ))}
+                </RowScroller>
+              </LazyRow>
+            </section>
+          ))}
+        </>
+      ) : (
+        visibleRows.map((section) => (
+          <TitleGrid
+            key={section.section}
+            title={section.section}
+            movies={section.movies}
+          />
+        ))
+      )}
     </div>
   );
 }
