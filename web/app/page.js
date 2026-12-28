@@ -31,9 +31,8 @@ export default async function HomePage() {
     const data = (await getPrimaryHomeSections()) || (await getHome());
     return (
       <main className="page">
-        <MaintenanceStrip />
+        <CatalogRows sections={data.sections || []} showHero afterHero={<MaintenanceStrip />} />
         <BannerAd468x60 />
-        <CatalogRows sections={data.sections || []} showHero />
         <HomeSeoSection />
         <NativeBannerAd />
       </main>

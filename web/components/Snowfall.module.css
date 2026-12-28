@@ -1,0 +1,51 @@
+.scene,
+.back,
+.front,
+.frostLeft,
+.frostRight {
+  position: fixed;
+  pointer-events: none;
+}
+
+.scene {
+  inset: 0;
+  z-index: -2;
+  background: url("/winter/mountains.svg") 50% 100% / max(100%, 1100px) auto no-repeat;
+}
+
+.back,
+.front {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.back {
+  z-index: -1;
+}
+
+/* Above the page, below the header (40) and every dialog. */
+.front {
+  z-index: 30;
+}
+
+.frostLeft,
+.frostRight {
+  bottom: 0;
+  z-index: 31;
+  width: clamp(120px, 21vw, 330px);
+  aspect-ratio: 1;
+  background: url("/winter/frost.svg") 0 100% / 100% no-repeat;
+  -webkit-mask-image: radial-gradient(circle at 0 100%, #000 25%, transparent 92%);
+  mask-image: radial-gradient(circle at 0 100%, #000 25%, transparent 92%);
+  opacity: 0.6;
+}
+
+.frostLeft {
+  left: 0;
+}
+
+.frostRight {
+  right: 0;
+  transform: scaleX(-1);
+}
