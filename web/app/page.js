@@ -2,6 +2,7 @@ import { MaintenanceStrip } from "../components/Maintenance";
 import CatalogRows from "../components/CatalogRows";
 import EmptyState from "../components/EmptyState";
 import { getHome } from "../lib/api";
+import { getPrimaryHomeSections } from "../lib/primaryCatalog";
 import BannerAd468x60 from "../components/ads/BannerAd468x60";
 import NativeBannerAd from "../components/ads/NativeBannerAd";
 import HomeSeoSection from "../components/HomeSeoSection";
@@ -27,7 +28,7 @@ export const metadata = {
 
 export default async function HomePage() {
   try {
-    const data = await getHome();
+    const data = (await getPrimaryHomeSections()) || (await getHome());
     return (
       <main className="page">
         <MaintenanceStrip />

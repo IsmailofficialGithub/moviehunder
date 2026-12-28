@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getApiBase, apiClientHeaders, mediaTicketUrl } from "../../../../lib/config";
 import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
+import { getPrimaryDetail, parsePrimarySlug } from "../../../../lib/primaryCatalog";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,11 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: "Slug required" }, { status: 400 });
     }
     const cleanSlug = String(slug).replace(/^\/?detail\//, "").replace(/^\/+/, "").trim();
+    const parsed = parsePrimarySlug(cleanSlug);
+    if (parsed) {
+      const primary = await getPrimaryDetail(parsed.type, parsed.id);
+      if (primary) return NextResponse.json(primary);
+    }
 
     // Query local server first, fall back to configured remote
     const bases = ["http://127.0.0.1:8787"];

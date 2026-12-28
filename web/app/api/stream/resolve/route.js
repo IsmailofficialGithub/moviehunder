@@ -5,6 +5,7 @@ import { createPlaybackTicket } from "../../../../lib/mediaSecurity";
 import { isOwnSiteUrl } from "../../../../lib/requestOrigin";
 import { isMaintenance, isNoticeClip } from "../../../../lib/maintenance";
 import { resolveServer2Streams } from "../../../../lib/server2Resolver";
+import { resolvePrimaryStreams } from "../../../../lib/cueboxResolver";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,7 +27,7 @@ export async function GET(request) {
     const detailPath = url.searchParams.get("detailPath");
     const se = url.searchParams.get("se") || "0";
     const ep = url.searchParams.get("ep") || "0";
-    const requestedServer = url.searchParams.get("server") || "1";
+    const requestedServer = url.searchParams.get("server") || "0";
     const requestedLang = (url.searchParams.get("lang") || "").trim().toLowerCase();
 
     const cacheKey = `${subjectId || ""}_${detailPath || ""}_${se}_${ep}_s${requestedServer}_l${requestedLang}`;
@@ -90,7 +91,49 @@ export async function GET(request) {
     const s1HasNativeHindi = /\[\s*hindi\s*\]|\(\s*hindi\s*\)|-hindi-|\bhindi\b/i.test(`${s1Title} ${s1Slug}`);
 
     // If Hindi is requested and Server 1 has no native Hindi dub, route directly to Server 2
-    const forceServer2 = requestedServer === "2" || (isHindiRequested && !s1HasNativeHindi);
+    const forceServer2 = requestedServer === "2" || (requestedServer !== "0" && isHindiRequested && !s1HasNativeHindi);
+
+    // Primary HLS provider (Server 1 in UI, server="0")
+    if (requestedServer === "0") {
+      const primary = await resolvePrimaryStreams({
+        title: detailMeta?.title || url.searchParams.get("title") || "",
+        detailPath: detailPath || subjectId,
+        se,
+        ep,
+      });
+      if (primary && primary.sources?.length) {
+        const payload = {
+          ok: true,
+          sources: primary.sources,
+          tmdbId: primary.tmdbId,
+          mediaType: primary.mediaType,
+          host: "Server 1",
+          via: "primary",
+          meta: detailMeta
+            ? {
+                id: detailMeta.id,
+                country: detailMeta.country,
+                genre: detailMeta.genre,
+                year: detailMeta.release_date,
+                rating: detailMeta.imdb_rating,
+                title: detailMeta.title,
+                duration: detailMeta.duration,
+              }
+            : null,
+        };
+        if (serverCache.size > 250) {
+          const oldestKey = serverCache.keys().next().value;
+          serverCache.delete(oldestKey);
+        }
+        serverCache.set(cacheKey, { payload, ts: Date.now() });
+        return NextResponse.json(payload, {
+          headers: {
+            "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
+          },
+        });
+      }
+      // Fall through to MovieBox Server 2 / Server 3 if primary has no match
+    }
 
     // A link that isn't cached takes the API 3-5 s to find.
     const fetchStreamAttempt = async (curSe, curEp, waitMs = 9000) => {
@@ -169,7 +212,7 @@ export async function GET(request) {
         const payload = {
           ok: true,
           sources: s2.sources,
-          host: "Server 2",
+          host: "Server 3",
           via: "fallback",
           meta: detailMeta
             ? {
@@ -223,7 +266,7 @@ export async function GET(request) {
     const payload = {
       ok: true,
       sources: maskedSources,
-      host: "Server 1",
+      host: "Server 2",
       via: "secure",
       meta: detailMeta
         ? {

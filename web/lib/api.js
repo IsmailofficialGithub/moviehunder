@@ -1,4 +1,5 @@
 import { getApiBase, apiClientHeaders } from "./config";
+import { getPrimaryCategory, getPrimaryDetail, parsePrimarySlug } from "./primaryCatalog";
 
 async function api(path, { signal, next, cache } = {}) {
   const base = getApiBase();
@@ -26,20 +27,20 @@ export function getHome() {
   return api("/home", { next: { revalidate: 3600 } });
 }
 
-export function getMovies() {
-  return api("/movies", { next: { revalidate: 3600 } });
+export async function getMovies() {
+  return (await getPrimaryCategory("movies")) || api("/movies", { next: { revalidate: 3600 } });
 }
 
-export function getTvSeries() {
-  return api("/tv-series", { next: { revalidate: 3600 } });
+export async function getTvSeries() {
+  return (await getPrimaryCategory("tv")) || api("/tv-series", { next: { revalidate: 3600 } });
 }
 
-export function getAnimation() {
-  return api("/animation", { next: { revalidate: 3600 } });
+export async function getAnimation() {
+  return (await getPrimaryCategory("anime")) || api("/animation", { next: { revalidate: 3600 } });
 }
 
-export function getRanking() {
-  return api("/ranking", { next: { revalidate: 3600 } });
+export async function getRanking() {
+  return (await getPrimaryCategory("ranking")) || api("/ranking", { next: { revalidate: 3600 } });
 }
 
 export function searchTitles(q) {
@@ -51,6 +52,11 @@ export function searchSuggest(q, { signal } = {}) {
 }
 
 export async function getDetail(slug) {
+  const parsed = parsePrimarySlug(slug);
+  if (parsed) {
+    const primary = await getPrimaryDetail(parsed.type, parsed.id);
+    if (primary) return primary;
+  }
   const data = await api(`/api/detail/${encodeURIComponent(slug)}`);
   // The raw trailer address must not reach the browser; the home hero gets it signed via /api/detail.
   if (data?.metadata) delete data.metadata.trailer_url;
@@ -58,7 +64,12 @@ export async function getDetail(slug) {
   return data;
 }
 
-export function getEpisodes(slug) {
+export async function getEpisodes(slug) {
+  const parsed = parsePrimarySlug(slug);
+  if (parsed) {
+    const primary = await getPrimaryDetail(parsed.type, parsed.id);
+    if (primary) return { episodes: primary.episodes || [], seasons: primary.seasons || [] };
+  }
   return api(`/api/episodes/${encodeURIComponent(slug)}`);
 }
 

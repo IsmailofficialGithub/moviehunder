@@ -181,7 +181,7 @@ export default function PlayClient({ party = null } = {}) {
   const s1HasNativeHindi = /\[\s*hindi\s*\]|\(\s*hindi\s*\)|-hindi-|\bhindi\b/i.test(`${title} ${detailPath}`);
   const initialServer =
     params.get("server") ||
-    (requestedLang.toLowerCase().includes("hindi") && !s1HasNativeHindi ? "2" : "1");
+    (params.get("party") ? "1" : "0");
 
   // Restore cached metadata before defaulting detailPath to subjectId
   if (subjectId && typeof window !== "undefined") {
@@ -277,15 +277,16 @@ export default function PlayClient({ party = null } = {}) {
   const [activeServer, setActiveServer] = useState(initialServer);
   const [selectedEmbedId, setSelectedEmbedId] = useState("vidcore");
   const [failedServers, setFailedServers] = useState([]);
-  const serverLabel = (id) => (id === "2" ? "Server 2" : "Server 1");
-  const visibleServers = ["1", "2"].filter((id) => !failedServers.includes(id));
+  const serverLabel = (id) => (id === "0" ? "Server 1" : id === "1" ? "Server 2" : "Server 3");
+  const visibleServers = ["0", "1", "2"].filter((id) => !failedServers.includes(id));
 
   useEffect(() => {
     setFailedServers([]);
     if (!subjectId && !detailPath) return;
     let cancelled = false;
-    // Probe other server in background so dead/unavailable servers are hidden from the UI
-    ["1", "2"]
+    const expectedVia = { "0": "primary", "1": "secure", "2": "fallback" };
+    // Probe other servers in background so dead/unavailable servers are hidden from the UI
+    ["0", "1", "2"]
       .filter((id) => id !== initialServer)
       .forEach((id) => {
         const q = new URLSearchParams({
@@ -302,6 +303,7 @@ export default function PlayClient({ party = null } = {}) {
             if (!r.ok) throw new Error("not ok");
             const d = await r.json();
             if (!d?.ok || !Array.isArray(d.sources) || !d.sources.length) throw new Error("empty");
+            if (id === "0" && d.via !== expectedVia["0"]) throw new Error("fell back");
           })
           .catch(() => {
             if (!cancelled) {
@@ -1337,16 +1339,20 @@ export default function PlayClient({ party = null } = {}) {
                     } else if (st === "error") {
                       stopSwitching();
                       setFailedServers((prev) => (prev.includes(activeServer) ? prev : [...prev, activeServer]));
-                      const nextSrv = ["1", "2"].find((id) => id !== activeServer && !failedServers.includes(id));
+                      const nextSrv = ["0", "1", "2"].find((id) => id !== activeServer && !failedServers.includes(id));
                       if (nextSrv) setActiveServer(nextSrv);
                     }
                   }}
                   onStreamMeta={(meta) => {
                     setStreamMeta(meta);
                     const actualServer =
-                      meta?.via === "fallback" || meta?.host === "Server 2"
-                        ? "2"
-                        : "1";
+                      meta?.via === "primary"
+                        ? "0"
+                        : meta?.via === "fallback"
+                          ? "2"
+                          : meta?.via
+                            ? "1"
+                            : activeServer;
                     if (actualServer !== activeServer) {
                       setFailedServers((prev) => (prev.includes(activeServer) ? prev : [...prev, activeServer]));
                       setActiveServer(actualServer);
