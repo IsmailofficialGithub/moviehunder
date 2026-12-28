@@ -63,6 +63,8 @@ import {
   handleUpdatePartySettings,
 } from "./party.js";
 
+import { handleClaimReward, handleGetReward, handleRedeemInvite } from "./rewards.js";
+
 async function readJson(request) {
   try {
     return await request.json();
@@ -248,6 +250,17 @@ export async function handleNodeApi(request, opts = {}) {
     }
   }
 
+  // ── Founding Member gift ───────────────────────────────
+  if (p === "/api/rewards" && method === "GET") {
+    return fromHandler(await handleGetReward(request));
+  }
+  if (p === "/api/rewards/claim" && method === "POST") {
+    return fromHandler(await handleClaimReward(request));
+  }
+  if (p === "/api/rewards/invite" && method === "POST") {
+    return fromHandler(await handleRedeemInvite(request));
+  }
+
   // ── Profiles ───────────────────────────────────────────
   if (p === "/api/profiles") {
     if (method === "GET") return fromHandler(await handleGetProfiles(request));
@@ -312,6 +325,7 @@ export function isNodeApiPath(pathname) {
     p.startsWith("/api/household") ||
     p.startsWith("/api/profiles") ||
     p.startsWith("/api/party") ||
+    p.startsWith("/api/rewards") ||
     p.startsWith("/api/watchlist")
   );
 }

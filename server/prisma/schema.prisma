@@ -32,6 +32,10 @@ model User {
   hostedParties  PartyRoom[]
   partyMembers   PartyMember[]
 
+  founderReward  FounderReward?
+  invitedBy      InviteReward?  @relation("Invited")
+  invitesSent    InviteReward[] @relation("Inviter")
+
   @@map("users")
 }
 
@@ -284,6 +288,30 @@ model DeviceVerification {
   
   @@unique([householdId, deviceId])
   @@map("device_verifications")
+}
+
+// Founding Member gift. Days and limits live in src/rewards.js.
+model FounderReward {
+  userId     String   @id @map("user_id")
+  inviteCode String   @unique @map("invite_code")
+  claimedAt  DateTime @default(now()) @map("claimed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("founder_rewards")
+}
+
+model InviteReward {
+  invitedUserId String   @id @map("invited_user_id")
+  inviterUserId String   @map("inviter_user_id")
+  emailKey      String   @unique @map("email_key")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  invited User @relation("Invited", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  inviter User @relation("Inviter", fields: [inviterUserId], references: [id], onDelete: Cascade)
+
+  @@index([inviterUserId])
+  @@map("invite_rewards")
 }
 
 model PinResetRequest {

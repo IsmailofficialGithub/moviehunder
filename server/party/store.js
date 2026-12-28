@@ -14,12 +14,16 @@ export function createStore() {
     loadRoom: (roomId) => prisma().partyRoom.findUnique({ where: { id: roomId } }),
     loadMember: (roomId, userId) =>
       prisma().partyMember.findUnique({ where: { roomId_userId: { roomId, userId } } }),
-    loadUser: (userId) =>
-      prisma().user.findUnique({
+    loadUser: async (userId) => {
+      const user = await prisma().user.findUnique({
         where: { id: userId },
         // Never select email: member names are broadcast to everyone in the room.
-        select: { id: true, displayName: true, avatarUrl: true },
-      }),
+        select: { id: true, displayName: true, avatarUrl: true, founderReward: { select: { userId: true } } },
+      });
+      if (!user) return null;
+      const { founderReward, ...rest } = user;
+      return { ...rest, founder: Boolean(founderReward) };
+    },
 
     async markLeft(roomId, userId) {
       await prisma().partyMember.updateMany({ where: { roomId, userId }, data: { leftAt: new Date() } });

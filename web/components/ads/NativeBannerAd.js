@@ -2,10 +2,12 @@
 
 import { ADS_CONFIG } from "../../lib/ads";
 import { useAdLimiter } from "../../lib/adTracker";
+import { useRewards } from "../RewardProvider";
 
 export default function NativeBannerAd() {
   const shouldRender = useAdLimiter();
-  if (!ADS_CONFIG.ENABLE_ADS || !shouldRender) return null;
+  const { showAds } = useRewards();
+  if (!ADS_CONFIG.ENABLE_ADS || !showAds || !shouldRender) return null;
 
   // Using an iframe to securely sandbox the ad script. 
   // This prevents document.write errors in React and layout shifts.

@@ -408,3 +408,24 @@
     display: none;
   }
 }
+
+.giftList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  text-align: left;
+}
+
+.giftList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.giftList svg {
+  flex: none;
+  color: var(--gold);
+}

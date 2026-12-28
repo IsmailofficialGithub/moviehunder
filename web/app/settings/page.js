@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import AccountSettings from "../../components/AccountSettings";
+import FounderSettings from "../../components/FounderSettings";
 import styles from "./settings.module.css";
 
 export const metadata = {
@@ -17,6 +18,7 @@ export default function SettingsPage() {
       </header>
 
       <AccountSettings />
+      <FounderSettings />
 
       <section className={styles.group} aria-labelledby="settings-general">
         <h2 id="settings-general" className={styles.groupTitle}>

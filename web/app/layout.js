@@ -6,6 +6,7 @@ import AppDownloadPrompt from "../components/AppDownloadPrompt";
 import GuestSignInPrompt from "../components/GuestSignInPrompt";
 import GlobalAds from "../components/ads/GlobalAds";
 import { AuthProvider } from "../components/AuthProvider";
+import { RewardProvider } from "../components/RewardProvider";
 import GuestSyncWorker from "../components/GuestSyncWorker";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import NavigationProgressBar from "../components/NavigationProgressBar";
@@ -225,6 +226,7 @@ export default function RootLayout({ children }) {
           <NavigationProgressBar />
         </Suspense>
         <AuthProvider>
+          <RewardProvider>
           <GlobalAds />
           <GuestSyncWorker />
           <SiteHeader />
@@ -238,6 +240,7 @@ export default function RootLayout({ children }) {
           </HoverPreviewProvider>
           <AppDownloadPrompt />
           <GuestSignInPrompt />
+          </RewardProvider>
         </AuthProvider>
         <SpeedInsights />
       </body>

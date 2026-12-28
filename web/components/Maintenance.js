@@ -5,24 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, Gift } from "lucide-react";
 import { useAuth } from "./AuthProvider";
-import { getStoredSession, refreshSession } from "../lib/auth";
+import { useRewards } from "./RewardProvider";
+import { claimReward } from "../lib/reward";
 import { MAINTENANCE_ENDS_AT, isMaintenance } from "../lib/maintenance";
 import styles from "./Maintenance.module.css";
-
-async function rewardRequest(method) {
-  const send = () =>
-    fetch("/api/reward/claim", {
-      method,
-      headers: { Authorization: `Bearer ${getStoredSession()?.access_token || ""}` },
-    });
-  let res = await send();
-  if (res.status === 401) {
-    await refreshSession();
-    res = await send();
-  }
-  if (!res.ok) throw new Error(`reward ${res.status}`);
-  return res.json();
-}
 
 // Milliseconds left; null until mounted, so server and browser render the same markup.
 function useTimeLeft() {
@@ -42,20 +28,19 @@ function useTimeLeft() {
 
 function useReward() {
   const { user, isSignedIn, loading } = useAuth();
+  const { reward, setReward } = useRewards();
   const router = useRouter();
   const pathname = usePathname();
-  const [state, setState] = useState("idle"); // idle | busy | claimed | error
-  const [claimedAt, setClaimedAt] = useState(null);
+  const [state, setState] = useState("idle"); // idle | busy | error
   const [fresh, setFresh] = useState(false); // claimed just now, so play the reveal
   const started = useRef(false);
 
   const claim = useCallback(async () => {
     setState("busy");
     try {
-      const d = await rewardRequest("POST");
-      setClaimedAt(d.claimedAt);
+      setReward(await claimReward());
       setFresh(true);
-      setState("claimed");
+      setState("idle");
       // A reload must not claim and celebrate again.
       const url = new URL(window.location.href);
       if (url.searchParams.has("claim")) {
@@ -65,23 +50,15 @@ function useReward() {
     } catch {
       setState("error");
     }
-  }, []);
+  }, [setReward]);
 
-  // Signed in: finish the claim if they just came back from sign-up, else show whether it's claimed.
+  // Signed in: finish the claim if they just came back from sign-up.
   useEffect(() => {
     if (loading || !isSignedIn || started.current) return;
     started.current = true;
     if (new URLSearchParams(window.location.search).get("claim") === "1") {
       claim();
-      return;
     }
-    rewardRequest("GET")
-      .then((d) => {
-        if (!d.claimed) return;
-        setClaimedAt(d.claimedAt);
-        setState("claimed");
-      })
-      .catch(() => {});
   }, [loading, isSignedIn, claim]);
 
   const onClaim = () => {
@@ -92,7 +69,15 @@ function useReward() {
   };
 
   const owner = user?.display_name || user?.email || "";
-  return { state, fresh, claimedAt, owner, onClaim, isSignedIn, disabled: loading || state === "busy" };
+  return {
+    state: reward?.claimed ? "claimed" : state,
+    fresh,
+    claimedAt: reward?.claimedAt,
+    owner,
+    onClaim,
+    isSignedIn,
+    disabled: loading || state === "busy",
+  };
 }
 
 function split(ms) {
@@ -141,7 +126,7 @@ function RewardCard({ claimed, fresh, busy, owner, claimedAt }) {
             <img src="/brand/logo-symbol.png" alt="" width={46} height={37} />
             <Check size={26} strokeWidth={2.6} aria-hidden />
           </div>
-          <p className={styles.cardName}>Reward card</p>
+          <p className={styles.cardName}>Founding Member</p>
           <p className={styles.cardMeta}>
             <span className={styles.cardOwner}>{owner}</span>
             <span>{date}</span>
@@ -157,6 +142,20 @@ function RewardCard({ claimed, fresh, busy, owner, claimedAt }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function GiftList() {
+  return (
+    <ul className={styles.giftList}>
+      {["Founding Member badge, forever", "Exclusive avatars and gold theme", "2 extra profiles", "30 days ad-free, +7 for each friend you invite"].map(
+        (text) => (
+          <li key={text}>
+            <Check size={15} strokeWidth={2.6} aria-hidden /> {text}
+          </li>
+        )
+      )}
+    </ul>
   );
 }
 
@@ -207,7 +206,7 @@ export function MaintenanceStrip() {
           <div className={styles.dialogBody}>
             <RewardCard claimed fresh={fresh} owner={owner} claimedAt={claimedAt} />
             <h2 className={styles.dialogTitle}>It&rsquo;s yours</h2>
-            <p className={styles.note}>Your reward card is saved to your account. Thank you for your trust.</p>
+            <GiftList />
             <button type="button" className={styles.cta} onClick={() => dialog.current?.close()}>
               Done
             </button>
@@ -249,14 +248,15 @@ function MaintenanceScreen({ left, title, poster }) {
           <RewardCard claimed={claimed} fresh={fresh} busy={state === "busy"} owner={owner} claimedAt={claimedAt} />
           <p className={styles.note} role="status">
             {claimed
-              ? "Claimed and saved to your account. Thank you for your trust."
+              ? "Saved to your account. Thank you for your trust."
               : state === "error"
                 ? "That didn’t work. Please try again."
                 : "A thank-you gift for waiting with us."}
           </p>
+          <GiftList />
           {claimed ? (
-            <Link className={styles.cta} href="/">
-              Back to home
+            <Link className={styles.cta} href="/settings">
+              See your gift
             </Link>
           ) : (
             <button type="button" className={styles.cta} onClick={onClaim} disabled={disabled}>

@@ -21,12 +21,17 @@ import {
   forgotRemoteProfilePin,
   resetRemoteProfilePin,
 } from "../../lib/profiles";
+import { useRewards } from "../../components/RewardProvider";
+import FounderBadge from "../../components/FounderBadge";
+import { FOUNDER_AVATARS, localAvatar } from "../../lib/reward";
 import styles from "./profiles.module.css";
 
 function ProfilesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isSignedIn } = useAuth();
+  const { isFounder } = useRewards();
+  const avatarChoices = isFounder ? [...FOUNDER_AVATARS, ...PRESET_AVATARS] : PRESET_AVATARS;
 
   const [profiles, setProfiles] = useState(() => {
     if (typeof window === "undefined") return [];
@@ -587,6 +592,11 @@ function ProfilesContent() {
             {planQuota.label} Plan • {profiles.length} of {planQuota.maxProfiles} Profiles
           </div>
         )}
+        {isFounder && (
+          <div style={{ marginBottom: "0.9rem" }}>
+            <FounderBadge />
+          </div>
+        )}
         <h1 className={styles.title}>
           {isManaging ? "Manage Profiles" : "Who\u2019s watching?"}
         </h1>
@@ -722,7 +732,7 @@ function ProfilesContent() {
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>Choose Avatar</label>
                   <div className={styles.avatarGrid}>
-                    {PRESET_AVATARS.map((av) => {
+                    {avatarChoices.map((av) => {
                       const isSelected = formProfile.avatar === av.url;
                       return (
                         <button
@@ -737,7 +747,7 @@ function ProfilesContent() {
                           title={av.label}
                         >
                           <img
-                            src={av.url}
+                            src={localAvatar(av.url)}
                             alt={av.label}
                             className={styles.avatarOptionImg}
                             referrerPolicy="no-referrer"

@@ -2,9 +2,11 @@
 
 import Script from "next/script";
 import { ADS_CONFIG } from "../../lib/ads";
+import { useRewards } from "../RewardProvider";
 
 export default function GlobalAds() {
-  if (!ADS_CONFIG.ENABLE_ADS) return null;
+  const { showAds } = useRewards();
+  if (!ADS_CONFIG.ENABLE_ADS || !showAds) return null;
 
   return (
     <>
