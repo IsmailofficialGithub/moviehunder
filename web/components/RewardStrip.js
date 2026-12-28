@@ -8,9 +8,6 @@ import { useRewards } from "./RewardProvider";
 import { claimReward } from "../lib/reward";
 import styles from "./RewardStrip.module.css";
 
-// The gift is for accounts created before this moment. Same as REOPEN_AT in server/src/rewards.js.
-const JOIN_BEFORE = Date.UTC(2026, 11, 31, 10, 0, 0);
-
 function useReward() {
   const { user, isSignedIn, loading } = useAuth();
   const { reward, setReward } = useRewards();
@@ -18,10 +15,7 @@ function useReward() {
   const pathname = usePathname();
   const [state, setState] = useState("idle"); // idle | busy | error
   const [fresh, setFresh] = useState(false); // claimed just now, so play the reveal
-  const [joinOpen, setJoinOpen] = useState(true);
   const started = useRef(false);
-
-  useEffect(() => setJoinOpen(Date.now() < JOIN_BEFORE), []);
 
   const claim = useCallback(async () => {
     setState("busy");
@@ -63,8 +57,6 @@ function useReward() {
     claimedAt: reward?.claimedAt,
     owner,
     onClaim,
-    // Guests can still join in time; members see it if they have the gift or can take it.
-    available: isSignedIn ? Boolean(reward?.claimed || reward?.canClaim) : joinOpen,
     disabled: loading || state === "busy",
   };
 }
@@ -138,7 +130,7 @@ function GiftList() {
 
 // Slim line for the home page. Claiming here opens the card in a dialog.
 export default function RewardStrip() {
-  const { state, fresh, claimedAt, owner, onClaim, available, disabled } = useReward();
+  const { state, fresh, claimedAt, owner, onClaim, disabled } = useReward();
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
 
@@ -149,8 +141,6 @@ export default function RewardStrip() {
   useEffect(() => {
     if (fresh) show();
   }, [fresh, show]);
-
-  if (!available) return null;
 
   return (
     <section className={styles.strip} aria-label="Founding Member gift">
