@@ -255,6 +255,8 @@
   height: 20px;
   background: url("/winter/snowcap.svg") 0 0 / 560px 20px repeat-x;
   pointer-events: none;
+  transform-origin: top;
+  animation: settle 1.4s 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 :global(:root[data-season="winter"]) .card:nth-child(3n + 1) .posterWrap::before {
@@ -274,4 +276,16 @@
 :global(:root[data-season="winter"]) .hindiBadge,
 :global(:root[data-season="winter"]) .rank {
   margin-top: 14px;
+}
+
+@keyframes settle {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root[data-season="winter"]) .posterWrap::before {
+    animation: none;
+  }
 }
