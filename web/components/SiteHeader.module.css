@@ -1184,6 +1184,10 @@
 /* Winter: icicles hanging from the header */
 :global(:root[data-season="winter"]) .topbar {
   border-bottom-color: rgba(var(--tint), 0.5);
+  /* No blur here: it would be worked out again for every frame of falling snow. */
+  background: rgba(var(--bg-rgb), 0.97);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 :global(:root[data-season="winter"]) .topbar::after {
@@ -1191,7 +1195,7 @@
   position: absolute;
   inset: 100% 0 auto;
   height: 40px;
-  background: url("/winter/icicles.svg") 0 0 / 711px 40px repeat-x;
+  background: url("/winter/icicles.webp") 0 0 / 711px 40px repeat-x;
   pointer-events: none;
   transform-origin: top;
   animation: iceGrow 1.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;

@@ -191,6 +191,6 @@
   position: absolute;
   inset: 0 0 auto;
   height: 110px;
-  background: url("/winter/treeline.svg") repeat-x 50% 0;
+  background: url("/winter/treeline.webp") repeat-x 50% 0;
   pointer-events: none;
 }
