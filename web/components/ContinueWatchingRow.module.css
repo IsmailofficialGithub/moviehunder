@@ -29,8 +29,6 @@
   flex-direction: column;
   color: inherit;
   text-decoration: none;
-  backface-visibility: hidden;
-  transform: translateZ(0);
   transition: transform 0.2s ease;
 }
 

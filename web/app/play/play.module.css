@@ -1733,7 +1733,7 @@ button.downloadBtn {
   border-radius: 0 0 10px 10px;
   background:
     linear-gradient(#f4fbff, #dff1fb) 0 0 / 100% 5px no-repeat,
-    url("/winter/snowcap.svg") 0 0 / 420px 13px repeat-x;
+    url("/winter/snowcap.webp") 0 0 / 420px 13px repeat-x;
   transform: scaleY(-1);
   pointer-events: none;
 }

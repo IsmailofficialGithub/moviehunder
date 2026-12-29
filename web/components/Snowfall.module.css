@@ -1,35 +1,42 @@
-.aurora,
-.star,
-.mist,
+/* Everything here is a still picture except the snow canvas, which pauses while
+   the page scrolls. Moving full-screen layers made the whole site lag. */
 .scene,
 .back,
-.front,
+.burst,
 .frostLeft,
 .frostRight {
   position: fixed;
   pointer-events: none;
 }
 
+/* Northern lights, mountains and ground mist, painted once as a single layer */
 .scene {
   inset: 0;
   z-index: -3;
-  background: url("/winter/mountains.svg") 50% 100% / max(100%, 1100px) auto no-repeat;
+  contain: strict;
+  will-change: transform;
+  background:
+    radial-gradient(34% 40% at 25% 100%, rgba(225, 243, 255, 0.3), transparent 75%) 0 100% / 100% 24% no-repeat,
+    radial-gradient(38% 34% at 66% 100%, rgba(225, 243, 255, 0.28), transparent 75%) 0 100% / 100% 24% no-repeat,
+    url("/winter/mountains.webp") 50% 100% / max(100%, 1100px) auto no-repeat,
+    radial-gradient(46% 16% at 24% 24%, rgba(94, 240, 200, 0.34), transparent 72%),
+    radial-gradient(40% 22% at 58% 14%, rgba(96, 190, 255, 0.32), transparent 72%),
+    radial-gradient(38% 14% at 84% 27%, rgba(120, 255, 220, 0.26), transparent 72%);
 }
 
-.back,
-.front {
+.back {
   inset: 0;
+  z-index: -1;
   width: 100%;
   height: 100%;
 }
 
-.back {
-  z-index: -1;
-}
-
-/* Above the page, below the header (40) and every dialog. */
-.front {
+/* Shown only for the second after a click. Above the page, below the header (40). */
+.burst {
+  top: 0;
+  left: 0;
   z-index: 30;
+  display: none;
 }
 
 .frostLeft,
@@ -38,9 +45,7 @@
   z-index: 31;
   width: clamp(120px, 21vw, 330px);
   aspect-ratio: 1;
-  background: url("/winter/frost.svg") 0 100% / 100% no-repeat;
-  -webkit-mask-image: radial-gradient(circle at 0 100%, #000 25%, transparent 92%);
-  mask-image: radial-gradient(circle at 0 100%, #000 25%, transparent 92%);
+  background: url("/winter/frost.webp") 0 100% / 100% no-repeat;
   opacity: 0.6;
 }
 
@@ -53,95 +58,9 @@
   transform: scaleX(-1);
 }
 
-/* Northern lights, drifting slowly behind the mountains */
-.aurora {
-  inset: -10% -30% 35%;
-  z-index: -5;
-  background:
-    radial-gradient(38% 26% at 30% 42%, rgba(94, 240, 200, 0.42), transparent 72%),
-    radial-gradient(30% 34% at 55% 30%, rgba(96, 190, 255, 0.38), transparent 72%),
-    radial-gradient(34% 22% at 74% 46%, rgba(120, 255, 220, 0.3), transparent 72%);
-  animation: aurora 16s ease-in-out infinite alternate;
-}
-
-/* A shooting star every now and then */
-.star {
-  top: 14%;
-  left: 78%;
-  z-index: -4;
-  width: 170px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #fff, rgba(200, 235, 255, 0));
-  opacity: 0;
-  animation: star 13s 4s linear infinite;
-}
-
-/* Snow blowing over the ground */
-.mist {
-  inset: auto -50% 0;
-  z-index: -2;
-  height: 24vh;
-  background:
-    radial-gradient(26% 60% at 25% 100%, rgba(225, 243, 255, 0.34), transparent 75%),
-    radial-gradient(30% 48% at 58% 100%, rgba(225, 243, 255, 0.28), transparent 75%),
-    radial-gradient(22% 66% at 84% 100%, rgba(225, 243, 255, 0.32), transparent 75%);
-  animation: mist 14s ease-in-out infinite alternate;
-}
-
-@keyframes aurora {
-  from {
-    transform: translateX(-9%) skewX(-8deg) scaleY(0.9);
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-  to {
-    transform: translateX(9%) skewX(10deg) scaleY(1.15);
-    opacity: 0.7;
-  }
-}
-
-@keyframes star {
-  0% {
-    transform: rotate(-24deg) translateX(0);
-    opacity: 0;
-  }
-  1% {
-    opacity: 1;
-  }
-  7% {
-    transform: rotate(-24deg) translateX(-70vw);
-    opacity: 0;
-  }
-  100% {
-    transform: rotate(-24deg) translateX(-70vw);
-    opacity: 0;
-  }
-}
-
-@keyframes mist {
-  from {
-    transform: translateX(-14%);
-  }
-  to {
-    transform: translateX(14%);
-  }
-}
-
-/* Phones: these stand still, so scrolling stays smooth. */
 @media (max-width: 800px) {
-  .aurora,
-  .mist {
-    animation: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aurora,
-  .mist,
-  .star {
-    animation: none;
+  .frostLeft,
+  .frostRight {
+    display: none;
   }
 }
