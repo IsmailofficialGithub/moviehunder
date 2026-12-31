@@ -1,4 +1,5 @@
 import { getApiBase, getPlayRelayBase, apiClientHeaders } from "./config";
+import { isDownloadable } from "./downloads";
 
 async function fetchJson(url) {
   const res = await fetch(url, { headers: apiClientHeaders() });
@@ -101,6 +102,14 @@ function normalizeSources(sources) {
       };
     })
     .sort((a, b) => b.height - a.height);
+}
+
+/** Whole-file sources for saving. Players on an HLS server get the MP4 server's files instead. */
+export async function resolveDownloads(playing, request) {
+  const files = (playing || []).filter(isDownloadable);
+  if (files.length) return files;
+  const res = await resolveStreams({ ...request, server: "1" });
+  return (res?.sources || []).filter(isDownloadable);
 }
 
 export function pickDefaultIndex(sources) {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle, Check, Download, Loader2, Square, X } from "lucide-react";
+import { isDownloadable } from "../lib/downloads";
 import { formatBytes, resolveStreams } from "../lib/stream";
 import base from "./DownloadSheet.module.css";
 import styles from "./SeasonDownloadSheet.module.css";
@@ -19,7 +20,7 @@ const START_GAP_MS = 1500;
 
 /** Best source at or below the wanted height; the smallest one if all are higher. */
 function pickSource(sources, wanted) {
-  const usable = (sources || []).filter((s) => s?.direct_url || s?.url);
+  const usable = (sources || []).filter(isDownloadable);
   if (!usable.length) return null;
   const fit = usable.filter((s) => (s.height || 0) <= wanted).sort((a, b) => (b.height || 0) - (a.height || 0));
   if (fit.length) return fit[0];
