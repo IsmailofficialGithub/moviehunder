@@ -1292,6 +1292,7 @@ export default function PlayClient({ party = null } = {}) {
         onClose={closeDownload}
         sources={streamMeta?.sources || []}
         loading={!streamMeta}
+        request={{ subjectId, detailPath, se, ep, title }}
         title={title}
         subtitle={
           isSeries && Number(se) > 0 && Number(ep) > 0

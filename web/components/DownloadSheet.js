@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Download, HardDrive, Loader2, X } from "lucide-react";
-import { formatBytes } from "../lib/stream";
+import { formatBytes, resolveDownloads } from "../lib/stream";
 import styles from "./DownloadSheet.module.css";
 
 const QUALITY_LABELS = [
@@ -28,11 +28,13 @@ function downloadHref(source) {
 
 /**
  * Lists every quality with its size and a download button.
+ * `request` names the title, so whole files can be found when the player is on HLS.
  * Centered dialog on desktop, bottom sheet on phones.
  */
-export default function DownloadSheet({ open, onClose, sources = [], title = "", subtitle = "", loading = false }) {
+export default function DownloadSheet({ open, onClose, sources = [], title = "", subtitle = "", loading = false, request }) {
   const [mounted, setMounted] = useState(false);
   const [started, setStarted] = useState(null);
+  const [found, setFound] = useState({ key: "", files: [] });
   const closeRef = useRef(null);
   const startedTimer = useRef(null);
 
@@ -55,9 +57,24 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
 
   useEffect(() => () => clearTimeout(startedTimer.current), []);
 
+  const requestKey = JSON.stringify([request, sources.map(downloadHref)]);
+  const waiting = loading || found.key !== requestKey;
+  useEffect(() => {
+    if (!open || loading) return undefined;
+    let live = true;
+    resolveDownloads(sources, request)
+      .catch(() => [])
+      .then((files) => live && setFound({ key: requestKey, files }));
+    return () => {
+      live = false;
+    };
+    // requestKey stands for sources and request, which are new objects on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, loading, requestKey]);
+
   if (!mounted || !open) return null;
 
-  const list = sources.filter((s) => downloadHref(s));
+  const list = found.files;
 
   const onStart = (key) => {
     setStarted(key);
@@ -97,7 +114,7 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
         </div>
 
         <div className={styles.body}>
-          {loading ? (
+          {waiting ? (
             <div className={styles.state}>
               <Loader2 size={20} className={styles.spin} />
               <span>Getting qualities…</span>
