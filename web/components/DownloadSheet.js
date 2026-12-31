@@ -35,10 +35,11 @@ function downloadHref(source) {
 export default function DownloadSheet({ open, onClose, sources = [], title = "", subtitle = "", loading = false, request }) {
   const [mounted, setMounted] = useState(false);
   const [started, setStarted] = useState(null);
-  const [hlsJob, setHlsJob] = useState(null); // { key, done, total, bytes, error }
+  const [hlsJob, setHlsJob] = useState(null); // { key, label, done, total, bytes, error, doneAll }
   const [found, setFound] = useState({ key: "", files: [] });
   const closeRef = useRef(null);
   const startedTimer = useRef(null);
+  const doneTimer = useRef(null);
   const hlsAbortRef = useRef(null);
 
   useEffect(() => setMounted(true), []);
@@ -58,7 +59,10 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
     };
   }, [open, onClose]);
 
-  useEffect(() => () => clearTimeout(startedTimer.current), []);
+  useEffect(() => () => {
+    clearTimeout(startedTimer.current);
+    clearTimeout(doneTimer.current);
+  }, []);
 
   const requestKey = JSON.stringify([request, sources.map(downloadHref)]);
   const waiting = loading || found.key !== requestKey;
@@ -75,48 +79,115 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, loading, requestKey]);
 
-  if (!mounted || !open) return null;
-
-  const hlsSources = (sources || []).filter(isHlsSource);
-  const mp4Files = found.files.filter((f) => !isHlsSource(f));
-  const list = [...hlsSources, ...mp4Files];
-
   const onStart = (key) => {
     setStarted(key);
     clearTimeout(startedTimer.current);
     startedTimer.current = setTimeout(() => setStarted(null), 5000);
   };
 
+  const cancelHls = () => {
+    hlsAbortRef.current?.abort();
+    hlsAbortRef.current = null;
+    clearTimeout(doneTimer.current);
+    setHlsJob(null);
+  };
+
   const onStartHls = async (s, key) => {
     if (hlsJob && !hlsJob.error && !hlsJob.doneAll) {
-      hlsAbortRef.current?.abort();
-      hlsAbortRef.current = null;
-      setHlsJob(null);
+      cancelHls();
       return;
     }
     const ctrl = new AbortController();
     hlsAbortRef.current = ctrl;
     const resLabel = s.resolution || (s.height ? `${s.height}p` : "HD");
-    setHlsJob({ key, done: 0, total: 0, bytes: 0, error: "", doneAll: false });
+    const jobLabel = `${title || "Video"} (${resLabel})`;
+    clearTimeout(doneTimer.current);
+    setHlsJob({ key, label: jobLabel, done: 0, total: 0, bytes: 0, error: "", doneAll: false });
     try {
       await downloadHlsStream(s.url, `${title || "video"}${subtitle ? ` - ${subtitle}` : ""} (${resLabel})`, {
         signal: ctrl.signal,
         onProgress: ({ done, total, bytes }) => {
-          setHlsJob({ key, done, total, bytes, error: "", doneAll: false });
+          setHlsJob({ key, label: jobLabel, done, total, bytes, error: "", doneAll: false });
         },
       });
-      setHlsJob({ key, done: 1, total: 1, bytes: 0, error: "", doneAll: true });
+      setHlsJob((prev) => ({
+        key,
+        label: jobLabel,
+        done: prev?.total || 1,
+        total: prev?.total || 1,
+        bytes: prev?.bytes || 0,
+        error: "",
+        doneAll: true,
+      }));
       onStart(key);
+      doneTimer.current = setTimeout(() => setHlsJob(null), 6000);
     } catch (err) {
       if (err?.name === "AbortError") {
         setHlsJob(null);
       } else {
-        setHlsJob({ key, done: 0, total: 0, bytes: 0, error: err?.message || "Download failed", doneAll: false });
+        setHlsJob({ key, label: jobLabel, done: 0, total: 0, bytes: 0, error: err?.message || "Download failed", doneAll: false });
       }
     } finally {
       if (hlsAbortRef.current === ctrl) hlsAbortRef.current = null;
     }
   };
+
+  if (!mounted) return null;
+
+  const floatingPct =
+    hlsJob && hlsJob.total > 0 ? Math.min(100, Math.round((hlsJob.done / hlsJob.total) * 100)) : 0;
+
+  const floatingWidget = hlsJob ? (
+    <div className={styles.toast} role="status" aria-live="polite">
+      <div className={styles.toastTop}>
+        <span className={styles.toastIcon} aria-hidden>
+          {hlsJob.doneAll ? (
+            <Check size={15} />
+          ) : hlsJob.error ? (
+            <X size={15} />
+          ) : (
+            <Loader2 size={15} className={styles.spin} />
+          )}
+        </span>
+        <div className={styles.toastText}>
+          <span className={styles.toastTitle}>{hlsJob.label}</span>
+          <span className={styles.toastMeta}>
+            {hlsJob.error
+              ? hlsJob.error
+              : hlsJob.doneAll
+                ? `Saved · ${formatBytes(hlsJob.bytes) || "Done"}`
+                : hlsJob.total > 0
+                  ? `${floatingPct}% · ${hlsJob.done}/${hlsJob.total} · ${formatBytes(hlsJob.bytes) || "Saving…"}`
+                  : "Starting download…"}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={styles.toastClose}
+          onClick={cancelHls}
+          aria-label={hlsJob.doneAll || hlsJob.error ? "Dismiss" : "Cancel download"}
+        >
+          <X size={14} />
+        </button>
+      </div>
+      {!hlsJob.error ? (
+        <div className={styles.progressTrack}>
+          <div
+            className={`${styles.progressFill} ${!hlsJob.doneAll && !hlsJob.total ? styles.progressIndeterminate : ""} ${hlsJob.doneAll ? styles.progressDone : ""}`}
+            style={hlsJob.doneAll ? { width: "100%" } : hlsJob.total > 0 ? { width: `${floatingPct}%` } : undefined}
+          />
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
+  if (!open) {
+    return floatingWidget ? createPortal(floatingWidget, document.body) : null;
+  }
+
+  const hlsSources = (sources || []).filter(isHlsSource);
+  const mp4Files = found.files.filter((f) => !isHlsSource(f));
+  const list = [...hlsSources, ...mp4Files];
 
   return createPortal(
     <div className={styles.backdrop} onClick={onClose} role="presentation">
@@ -180,6 +251,14 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
                           ? `${pct}% · ${formatBytes(hlsJob.bytes) || "Saving…"}`
                           : `${size || (isHls ? "Browser save" : "Size unknown")} · ${isHls ? "HLS (.ts)" : s.format || "MP4"}`}
                       </span>
+                      {jobActive ? (
+                        <div className={styles.rowProgress}>
+                          <div
+                            className={`${styles.progressFill} ${!hlsJob.total ? styles.progressIndeterminate : ""}`}
+                            style={hlsJob.total > 0 ? { width: `${pct}%` } : undefined}
+                          />
+                        </div>
+                      ) : null}
                     </span>
                     {isHls ? (
                       <button
@@ -219,6 +298,7 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
               : "HLS downloads save straight to your device in the browser (plays in VLC/MX Player). MP4 links stay valid for a few hours."}
         </p>
       </div>
+      {floatingWidget}
     </div>,
     document.body
   );
