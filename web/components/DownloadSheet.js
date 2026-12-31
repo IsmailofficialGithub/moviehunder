@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Download, HardDrive, Loader2, X } from "lucide-react";
 import { formatBytes, resolveDownloads } from "../lib/stream";
+import { downloadHlsStream, isHlsSource } from "../lib/hlsDownload";
 import styles from "./DownloadSheet.module.css";
 
 const QUALITY_LABELS = [
@@ -34,9 +35,11 @@ function downloadHref(source) {
 export default function DownloadSheet({ open, onClose, sources = [], title = "", subtitle = "", loading = false, request }) {
   const [mounted, setMounted] = useState(false);
   const [started, setStarted] = useState(null);
+  const [hlsJob, setHlsJob] = useState(null); // { key, done, total, bytes, error }
   const [found, setFound] = useState({ key: "", files: [] });
   const closeRef = useRef(null);
   const startedTimer = useRef(null);
+  const hlsAbortRef = useRef(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -74,12 +77,45 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
 
   if (!mounted || !open) return null;
 
-  const list = found.files;
+  const hlsSources = (sources || []).filter(isHlsSource);
+  const mp4Files = found.files.filter((f) => !isHlsSource(f));
+  const list = [...hlsSources, ...mp4Files];
 
   const onStart = (key) => {
     setStarted(key);
     clearTimeout(startedTimer.current);
     startedTimer.current = setTimeout(() => setStarted(null), 5000);
+  };
+
+  const onStartHls = async (s, key) => {
+    if (hlsJob && !hlsJob.error && !hlsJob.doneAll) {
+      hlsAbortRef.current?.abort();
+      hlsAbortRef.current = null;
+      setHlsJob(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    hlsAbortRef.current = ctrl;
+    const resLabel = s.resolution || (s.height ? `${s.height}p` : "HD");
+    setHlsJob({ key, done: 0, total: 0, bytes: 0, error: "", doneAll: false });
+    try {
+      await downloadHlsStream(s.url, `${title || "video"}${subtitle ? ` - ${subtitle}` : ""} (${resLabel})`, {
+        signal: ctrl.signal,
+        onProgress: ({ done, total, bytes }) => {
+          setHlsJob({ key, done, total, bytes, error: "", doneAll: false });
+        },
+      });
+      setHlsJob({ key, done: 1, total: 1, bytes: 0, error: "", doneAll: true });
+      onStart(key);
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        setHlsJob(null);
+      } else {
+        setHlsJob({ key, done: 0, total: 0, bytes: 0, error: err?.message || "Download failed", doneAll: false });
+      }
+    } finally {
+      if (hlsAbortRef.current === ctrl) hlsAbortRef.current = null;
+    }
   };
 
   return createPortal(
@@ -130,6 +166,9 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
                 const size = formatBytes(s.size_bytes);
                 const label = qualityLabel(s.height || 0);
                 const isStarted = started === key;
+                const isHls = isHlsSource(s);
+                const jobActive = isHls && hlsJob?.key === key && !hlsJob.doneAll && !hlsJob.error;
+                const pct = jobActive && hlsJob.total > 0 ? Math.round((hlsJob.done / hlsJob.total) * 100) : 0;
                 return (
                   <li key={key} className={styles.row}>
                     <span className={styles.res}>{s.resolution || (s.height ? `${s.height}p` : "Auto")}</span>
@@ -137,20 +176,34 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
                       <span className={styles.label}>{label}</span>
                       <span className={styles.detail}>
                         <HardDrive size={12} aria-hidden />
-                        {size || "Size unknown"} · {s.format || "MP4"}
+                        {jobActive
+                          ? `${pct}% · ${formatBytes(hlsJob.bytes) || "Saving…"}`
+                          : `${size || (isHls ? "Browser save" : "Size unknown")} · ${isHls ? "HLS (.ts)" : s.format || "MP4"}`}
                       </span>
                     </span>
-                    <a
-                      href={downloadHref(s)}
-                      download
-                      rel="noopener"
-                      className={`${styles.action} ${isStarted ? styles.actionDone : ""}`}
-                      onClick={() => onStart(key)}
-                      aria-label={`Download ${s.resolution || ""}${size ? `, ${size}` : ""}`}
-                    >
-                      {isStarted ? <Check size={16} /> : <Download size={16} />}
-                      <span>{isStarted ? "Started" : "Download"}</span>
-                    </a>
+                    {isHls ? (
+                      <button
+                        type="button"
+                        className={`${styles.action} ${isStarted ? styles.actionDone : ""}`}
+                        onClick={() => onStartHls(s, key)}
+                        aria-label={jobActive ? "Cancel download" : `Download ${s.resolution || ""} HLS`}
+                      >
+                        {jobActive ? <X size={16} /> : isStarted ? <Check size={16} /> : <Download size={16} />}
+                        <span>{jobActive ? "Cancel" : isStarted ? "Saved" : "Download"}</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={downloadHref(s)}
+                        download
+                        rel="noopener"
+                        className={`${styles.action} ${isStarted ? styles.actionDone : ""}`}
+                        onClick={() => onStart(key)}
+                        aria-label={`Download ${s.resolution || ""}${size ? `, ${size}` : ""}`}
+                      >
+                        {isStarted ? <Check size={16} /> : <Download size={16} />}
+                        <span>{isStarted ? "Started" : "Download"}</span>
+                      </a>
+                    )}
                   </li>
                 );
               })}
@@ -159,9 +212,11 @@ export default function DownloadSheet({ open, onClose, sources = [], title = "",
         </div>
 
         <p className={styles.note}>
-          {started
-            ? "Your download has started. Check your browser’s downloads."
-            : "Files save to your device as MP4. Links stay valid for a few hours."}
+          {hlsJob?.error
+            ? hlsJob.error
+            : started
+              ? "Your download has started. Check your browser’s downloads."
+              : "HLS downloads save straight to your device in the browser (plays in VLC/MX Player). MP4 links stay valid for a few hours."}
         </p>
       </div>
     </div>,
